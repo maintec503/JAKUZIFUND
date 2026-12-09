@@ -64,6 +64,9 @@
             <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
               2.00% / 24H
             </span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-red-500/15 text-red-400 border border-red-500/30">
+              DEMO &middot; NOT A REAL INVESTMENT
+            </span>
           </div>
           <p class="text-[11px] text-slate-400 hidden sm:block">Automated 24-Hour Yield and Settlement Engine</p>
         </div>
@@ -77,11 +80,6 @@
         <button onclick="switchTab('investor')" id="tab-investor" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 bg-emerald-500 text-slate-950 shadow">
           <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
           <span>Investor Portal</span>
-        </button>
-        <button onclick="switchTab('admin')" id="tab-admin" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 text-slate-400 hover:text-white relative">
-          <i data-lucide="shield-check" class="w-3.5 h-3.5 text-amber-400"></i>
-          <span>Admin Panel</span>
-          <span id="admin-pending-badge" class="ml-1 px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-full bg-amber-500 text-slate-950">2</span>
         </button>
       </nav>
 
@@ -463,6 +461,7 @@
       ['auth', 'investor', 'admin'].forEach(t => {
         document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById('tab-' + t);
+        if (!btn) return;
         if (t === tab) {
           btn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 bg-emerald-500 text-slate-950 shadow';
         } else {
@@ -698,7 +697,6 @@
 
       const pendingItems = state.ledger.filter(x => x.type === 'Withdrawal' && x.status.includes('Pending'));
       const pendingSum = pendingItems.reduce((sum, x) => sum + x.amount, 0);
-      document.getElementById('admin-pending-badge').textContent = String(pendingItems.length);
       document.getElementById('admin-pending-total').textContent = '$' + pendingSum.toFixed(2);
 
       const adminBody = document.getElementById('admin-withdrawals-body');

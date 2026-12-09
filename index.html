@@ -1,250 +1,71 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>JakuziCrypto - New Coin Launch Bot</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: { extend: { fontFamily: { sans: ['Space Grotesk', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] } } }
-    }
-  </script>
+  <meta name="robots" content="noindex, nofollow" />
+  <title>JakuziCrypto - Locked</title>
   <style>
-    body {
-      background-color: #05060A;
-      color: #E5E7EB;
-      background-image:
-        radial-gradient(circle at 15% 10%, rgba(139, 92, 246, 0.14) 0%, transparent 40%),
-        radial-gradient(circle at 85% 90%, rgba(34, 211, 238, 0.10) 0%, transparent 45%);
-      min-height: 100vh;
-    }
-    .bg-word {
-      position: fixed; inset: 0; z-index: 0; pointer-events: none;
-      display: flex; align-items: center; justify-content: center;
-      font-weight: 700; letter-spacing: -0.04em; line-height: 1;
-      font-size: clamp(4rem, 16vw, 15rem);
-      color: transparent; -webkit-text-stroke: 1px rgba(255,255,255,0.045);
-      user-select: none; white-space: nowrap;
-    }
-    .card {
-      background: rgba(13, 15, 24, 0.82);
-      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(255,255,255,0.07);
-    }
-    input[type=number], select { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px;
+      background: #05060A radial-gradient(circle at 15% 10%, rgba(139,92,246,.16), transparent 40%); color: #E5E7EB;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    .card { width: 100%; max-width: 360px; background: rgba(13,15,24,.9); border: 1px solid rgba(255,255,255,.08); border-radius: 18px; padding: 28px; }
+    h1 { margin: 0 0 4px; font-size: 20px; letter-spacing: -.02em; color: #fff; }
+    h1 span { color: #22D3EE; }
+    p { margin: 0 0 20px; font-size: 13px; color: #94A3B8; }
+    input[type=password] { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.12); background: #020617; color: #fff; font-size: 15px; outline: none; }
+    input[type=password]:focus { border-color: #8B5CF6; }
+    label.remember { display: flex; align-items: center; gap: 8px; margin: 12px 0 16px; font-size: 13px; color: #CBD5E1; }
+    button { width: 100%; padding: 12px; border: 0; border-radius: 12px; background: #8B5CF6; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: wait; }
+    #err { min-height: 18px; margin-top: 12px; font-size: 13px; color: #FB7185; }
   </style>
 </head>
-<body class="antialiased">
-  <div class="bg-word">JAKUZICRYPTO</div>
-
-  <!-- Risk notice -->
-  <div class="relative z-10 bg-rose-600/90 text-white text-center text-xs sm:text-sm font-semibold px-4 py-2">
-    Money is NOT guaranteed. New coins are extremely risky and most go to zero. Only use money you can afford to lose.
-  </div>
-
-  <header class="relative z-10 border-b border-white/10 bg-[#05060A]/80 backdrop-blur-xl">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-cyan-400 flex items-center justify-center">
-          <i data-lucide="rocket" class="w-5 h-5 text-slate-950"></i>
-        </div>
-        <div>
-          <p class="font-bold text-lg tracking-tight text-white">JAKUZI<span class="text-cyan-400">CRYPTO</span></p>
-          <p class="text-[11px] text-slate-400">New coin launch bot &middot; private</p>
-        </div>
-      </div>
-      <div id="bot-status" class="flex items-center gap-2 px-3 py-1.5 rounded-full border border-white/10 bg-slate-900/80 text-xs font-mono">
-        <span class="w-2 h-2 rounded-full bg-slate-500"></span>
-        <span>Bot offline</span>
-      </div>
-    </div>
-  </header>
-
-  <main class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-
-    <!-- Status -->
-    <section class="card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div class="flex items-start gap-3">
-        <i data-lucide="plug-zap" class="w-6 h-6 text-amber-400 shrink-0 mt-0.5"></i>
-        <div>
-          <p class="font-semibold text-white">The bot is not connected yet</p>
-          <p class="text-sm text-slate-400">This page holds your settings. Trading starts once the bot server is set up for the blockchain you choose and linked to your wallet. Never paste a wallet private key into this page.</p>
-        </div>
-      </div>
-      <span id="chain-badge" class="shrink-0 px-3 py-1 rounded-full text-xs font-mono bg-slate-800 text-slate-300 border border-white/10">Blockchain: not chosen</span>
-    </section>
-
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-      <!-- Strategy -->
-      <section class="card rounded-2xl p-6 space-y-5">
-        <div class="flex items-center gap-2">
-          <i data-lucide="sliders-horizontal" class="w-5 h-5 text-violet-400"></i>
-          <h2 class="font-bold text-white text-lg">Strategy</h2>
-        </div>
-
-        <label class="block">
-          <span class="text-xs font-semibold text-slate-300">Blockchain</span>
-          <select id="s-chain" class="mt-1.5 w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white focus:outline-none focus:border-violet-500">
-            <option value="">Not chosen yet</option>
-            <option value="solana">Solana (Pump.fun / Raydium)</option>
-            <option value="base">Base (Uniswap / Aerodrome)</option>
-            <option value="bnb">BNB Chain (PancakeSwap)</option>
-          </select>
-        </label>
-
-        <div class="grid grid-cols-2 gap-4">
-          <label class="block">
-            <span class="text-xs font-semibold text-slate-300">Buy amount per coin (USD)</span>
-            <input id="s-buy" type="number" min="1" step="1" value="20" class="mt-1.5 w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white font-mono focus:outline-none focus:border-violet-500">
-          </label>
-          <label class="block">
-            <span class="text-xs font-semibold text-slate-300">Max coins held at once</span>
-            <input id="s-max" type="number" min="1" step="1" value="5" class="mt-1.5 w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white font-mono focus:outline-none focus:border-violet-500">
-          </label>
-          <label class="block">
-            <span class="text-xs font-semibold text-slate-300">Sell automatically at</span>
-            <div class="mt-1.5 relative">
-              <input id="s-tp" type="number" min="1.1" step="0.1" value="20" class="w-full pl-3 pr-8 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white font-mono focus:outline-none focus:border-violet-500">
-              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-mono">x</span>
-            </div>
-          </label>
-          <label class="block">
-            <span class="text-xs font-semibold text-slate-300">Stop loss (sell if it drops)</span>
-            <div class="mt-1.5 relative">
-              <input id="s-sl" type="number" min="0" max="99" step="1" value="50" class="w-full pl-3 pr-8 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white font-mono focus:outline-none focus:border-violet-500">
-              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-mono">%</span>
-            </div>
-          </label>
-        </div>
-
-        <p id="s-summary" class="text-sm text-slate-300 bg-slate-950/70 border border-white/5 rounded-xl p-3"></p>
-      </section>
-
-      <!-- Safety checks -->
-      <section class="card rounded-2xl p-6 space-y-4">
-        <div class="flex items-center gap-2">
-          <i data-lucide="shield-check" class="w-5 h-5 text-emerald-400"></i>
-          <h2 class="font-bold text-white text-lg">"Legit coin" safety checks</h2>
-        </div>
-        <p class="text-xs text-slate-400">The bot only buys a new coin if it passes every check you turn on. These checks cut the risk of scams and rug pulls, but no check can prove a coin is safe.</p>
-        <div id="checks" class="space-y-2"></div>
-      </section>
-    </div>
-
-    <div class="flex flex-col sm:flex-row gap-3">
-      <button onclick="saveSettings()" class="px-5 py-3 rounded-xl bg-violet-500 hover:bg-violet-400 text-white font-bold text-sm transition flex items-center justify-center gap-2">
-        <i data-lucide="save" class="w-4 h-4"></i> Save settings
-      </button>
-      <button disabled title="Connect the bot server first" class="px-5 py-3 rounded-xl bg-slate-800 text-slate-500 font-bold text-sm cursor-not-allowed flex items-center justify-center gap-2">
-        <i data-lucide="play" class="w-4 h-4"></i> Start bot (not connected)
-      </button>
-      <span id="save-note" class="text-xs text-emerald-400 self-center hidden">Saved in this browser.</span>
-    </div>
-
-    <!-- Positions -->
-    <section class="card rounded-2xl p-6">
-      <div class="flex items-center gap-2 mb-4">
-        <i data-lucide="wallet" class="w-5 h-5 text-cyan-400"></i>
-        <h2 class="font-bold text-white text-lg">Open coins</h2>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
-          <thead class="text-[11px] uppercase tracking-wider text-slate-400 border-b border-white/10">
-            <tr>
-              <th class="py-2 pr-3">Coin</th><th class="py-2 pr-3">Bought at</th><th class="py-2 pr-3">Now</th>
-              <th class="py-2 pr-3">Multiple</th><th class="py-2">Auto-sell at</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><td colspan="5" class="py-8 text-center text-slate-500">No coins bought yet. The bot is offline.</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- How it works -->
-    <section class="card rounded-2xl p-6">
-      <h2 class="font-bold text-white text-lg mb-4">How the bot will work</h2>
-      <ol class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
-        <li class="bg-slate-950/70 rounded-xl p-4 border border-white/5"><p class="font-mono text-violet-400 text-xs mb-1">1 · WATCH</p>It watches the chosen blockchain for newly launched coins.</li>
-        <li class="bg-slate-950/70 rounded-xl p-4 border border-white/5"><p class="font-mono text-violet-400 text-xs mb-1">2 · CHECK</p>It runs your safety checks and skips any coin that fails one.</li>
-        <li class="bg-slate-950/70 rounded-xl p-4 border border-white/5"><p class="font-mono text-violet-400 text-xs mb-1">3 · BUY</p>It buys your set amount from your own wallet.</li>
-        <li class="bg-slate-950/70 rounded-xl p-4 border border-white/5"><p class="font-mono text-violet-400 text-xs mb-1">4 · SELL</p>It sells automatically when the coin hits your target, or at your stop loss.</li>
-      </ol>
-    </section>
-
-    <footer class="text-center text-xs text-slate-500 pb-6 space-y-1">
-      <p class="text-rose-400 font-semibold">Money is not guaranteed. You can lose everything you put in.</p>
-      <p>Most new coins never reach 20x. Many fall to zero within hours, and some are scams that cannot be sold. JakuziCrypto is a private tool, not financial advice.</p>
-    </footer>
-  </main>
-
+<body>
+  <form class="card" id="f">
+    <h1>JAKUZI<span>CRYPTO</span></h1>
+    <p>Private. Enter your password to open.</p>
+    <input type="password" id="pw" placeholder="Password" autocomplete="current-password" autofocus required>
+    <label class="remember"><input type="checkbox" id="rem"> Remember on this device</label>
+    <button id="btn" type="submit">Unlock</button>
+    <div id="err"></div>
+  </form>
+  <script id="locked" type="application/json">{"salt":"KKPj59ZCgzkkVboHDyJeWg==","iv":"zaCKVADT61Dl6nQM","ct":"g0NApr7Ln688+mCNtLZnxHPqlNzPECtpv9J4c3XnGTxwDEjUqEKm/IK1BLwNERFW1bMVUHFMbjGx6oPw1tAJEUjaUwPNxVE+H17ZjMj5h8WvyMj95lCZ/xN3povRULVr+KyB6kaIUHJGivoVhOROGVK04fhZBm2qHdQ81EQyHofCVOO+pvumVz9E4PsrBDh65683NJnbdrW2+ZCqxTWRYAfTupiOaHX2+efqJIO8JPEX1AidSc1EKdTftNbZwl9kFWerNnVXdVU2IGd7sD2gFCV4BwqzxkdUfdRODNaMxWt/1/EN8LDIkK2bLfEWgKvMa4FlwpW2kSOr66gtWsERTrTEM1YCo0mD80midxNmgfpqhtdUDKDggQ/8+XCRdI1bPsnjKFkt/rPWY1BBUW3RD/p2XQ+P3IVGiQFWvG7Or27IE/ZwnQAD3UGoC5b8DyNngTFuM3aRka0PmWgGisp2fvnaEzC9EbJoB/RHqlBR3wC0k1lKJ9sTyD3vt1ol0MM6ivI9fY8X8X9JNTAPPAajXaRKZbJxJaAabZXD2sRFvNdnzZ6PPtdB/xOT98RUPebof3HYPtvHZCBFb3XGwv40VsVTJOQur6me1pCg8EPUSY/YZrB/h14C3QaRlvmuo8GWvfhBQfmPUP3XW/+W3rG340oq8FsXHTiZbpJqJIE3kBqm+zQLrrRIQ1KqMK4JeaJbXRUrAYSuKh3FHxCUz4xpTcNOlC+f4L6nr6l7XYaE/sQCF9LGX2hXYOr7HL3FRXznmAatEJFJX3jjrye7Me1gP6MCQizNmLAXBn77RbsUN7cRrz3P04XEPGIpcgHTsXVP6CS6rHoltB3W06yxdWwHIJy9h3fL2ww1Z5SczxWSXAMXlYktwRlVqXQFdQwAq7D/QDuH0ejqk6o6GU5U4gx/JGFaECPvyZiJByrWLG6/SlxqMFabVPn5mMR2vZdazUyWcvsbi6TbWRqZ4/3Iai/r5oAx1p6MX7nxNdMORKR7wkZrCgv67Zxps7D9aF2MmfbZQSiA2Xj0BhYV8St70LGHj9XQoXlbtw+9eh1aMRWwMtieri1roiShvSOCydU6nvCJUs7GUk88isyHSsvx7JZR4HFJ1JLAwUSaSM1Vq6LAZC0kgBqLVfZYuBPPdfZTjMPoYWYckrOI7Eene0CiQrBGRdR4beIVch6+H4smIiNCP5lz4JVrCpE4tK66mksuVj8RfEitqMwooKBN7YfTMB43G/R+1It7oWauDt7eyq08TrbPJkYnZjS/cQVJlu2FaN567J7Yb8DE1pZtQAaCfeOIV4TboL42xmhhDNQJ0YKgvsTWnhbTeafiCoGpcp1BUKjcRIgeGgqnbDUhE+GjD+YV2HYsjA2WoFiFo9NzSg6Mcg5tg2ACt8pYJiZkvSb5T7QCGOksJAXtu/vU0BVDu33NCupUyJrjlNRcQWEx2wyKU/jXXnBEHTtWBukoJbLywC833sIa9R41NS8FW/MCkt7PJ1vdcIOw/ZRTMfHLmWk9P4+xmpqt+wrT3lvTmLsT8VsHDeslT7n3r1gp1tCmGbWEHofwzwiRfu7k9ugeK54YZ/j2+h+e82s2kra9gGVomalvIT6CxtJKxPdaj8vpQ4K1JvulXU7RlBUUAqlOshd7HDlnDCoQyOUcIfY3SshUHnVLsHw49f3e0jrGeu1OJtXkOlnJO+ozgnKUh5ZG7+k4cCz5YHz4lI2nP8W4CkbxmMYrkOO2KxtnwNUnDJ87regSHG2oLOdSBDPDRABDohusig6YpgvFQxYPZ+ZtgirqonLcc4W3rDdlgSPYdG7H4I5gn0KDeKKEXZ7cWMFJazaluTXPpVREmS2glGr9ygAstUc1T2IkvotUO7NWU28RD+OxH9JcNakQfnEOrEqlbiTKxdqSOWkWfcOlMgQKIDaxmd685v+4IpIPQqRoobE1ln5JL6R0t+BEcZ6XG7LH91NkHujHlxp6Lbtf2hCzXrUokxYgUqOhO2G9XG6LxzMemfbEBS6peZ+hZDZn7WGV98mNo3ehBmC2JT2nkStaMYQpcRKs6gPg1t76odfSEsdHsEpQWnx0m3QBuw0zUrLMoUBYn1XlBUNH9WBl3F1001vggcRkbCSU+wIC6TK2U/eop9lX7ajGjT81Q4s99WDVSmpKByX49r9OlK8bY6UBb5eDmIb1umvbzdG5H3t1g5vbJTTLFL+eRtPC6GybbvCZKwo/bLaIMu964kLFssqbwlBOQuAKWIsz3W04Rm+c/0Kdjk/bsewz3eaYdi7vbK0fBc0f23w9FL9HFmTMFhuPhOJbS844AnsmaafRYviAYmEVHZLYa2wWeJeKM1KyRhcQs+pwB5XOhyzTc6sDZjZY4Ms9nwAbiQ8v7aqGoyL0m2/vxm29IaLgTvqKztmJjMvW81o2WF8rT52ajD1YDvDSHYMVmBrnMReRg4MkUkl0EWsoYu9X2FZiugEOaU3behT4yv6OKdRNmhdGJGQTra44emp95v6yy4aEuLoJQpDzlXbRfX2Fmkbvee1KiB1ev+wSwmxhwoBo4Ww4XqvGh+luwOMFG3677JqevHKq8sGwxcUDjxLjYPzz40IpEfSjzqneCC6ym+KQdA46g+IyBS8yZDcE8mN5CtaiEi0nir9EgqifWjmkZVSVIGGlj+AvmlgMlC4aECx0VmmDcTk544pH7wmRmrPs80ecct7gh90aApyBPMAr8HznkolzBjvUnP/o9qQ42rqNRjEQAV7FkIX29qGor7JZqRWzrwkueqL+OwIHzdjXwtirHlPJLqKG+hcVZ85O/fnFz7TDuvOaHCUNNW2iQOMkPIjzAsHqEjsCHR7SPQY7AcM6ynk7pLz4SnpLiedejQTn4/hKsSsi8oJg0kDmgJ4olQBlhz8FXfJInywzgzTbReEEMDKtZ+AeCUBL3yIPXB8LGD8rwcHuYnY95fdnA6eCuYPj8Uxdgk+Rs9PNmWiK8g4Dkqh2D07CTYHWETNKHMzee5nuTgOpuTCmpNdlkT51zp2BTG221G6JZf5XzuzLBy2l3E9g5W8wroDB+eBt9yK2mp1SFVeeaF70LHUONpIbEvJwTjsHUqlxLY//ub2IcQ549s5jhbcLOhlSjhNPr8gcblctUQWyAtQMTL1kQXLZPD+mpukfZ9pCMnZ2LHPimYolCsfisGXNexUtefanP1RJITLfoZgC5CftZfldzB8W96diBzYTjizM3/bJqBID1RgeUOQRDlXEkTIwUJeezA/mPqRo3G8BXnuQ7zhHVQKTDI1X++NdVlRrp+oFQ6YAyOk0AtZDK0VvmB6fN6gqBzGbQv4vE00BiFp6PLhd7eQEHvfyq/axCPpOlZKFk2t5qqlat++HlnloyIDtOdVq/S8/qo5/QAYQUg+P5hOFevTkFc2v9nlJ2rJmIGoH1gLphABZ0sghgpfhB4sUO1fw+2j3gU5/UdP+Ui+ziy51sryYHJyycERoxEiDr9XcgFDFYN5gMYWUY0vtF+S0yf0GJAD39A+Z3QqCx2uM30O0BTxryzMAEBmfNcshuarXdS//cVR0+FK1c2Izskwf2xDAV5EIqCnHMzJ+ZXefIWMLtu0VOufS2pim32PVFYGNz+l9cT7ps8OXXfNOubzuYp0rwVrLC8kf3fQXewVoEXNHpQBZfpkqfvJsT1+hKp1+GOu0GzTkqe5atNmCWJBBBzVHabo8CBDpVCLZiqM22rDHQuCH51ukbObLGCUzAvC043zLsu4z6oborWMp6VO45dy8Kl3/eDimxRG8y5T0sm7wawXCk9a+OMvcM1K7HPTPa6ilpkEl1/22Fi9pU1CqUFmTd95aN6YeOOGep5veQ/ziSlPM8I0P+flXYgTMq7z9orWo9MRaV3FJMZKfNGjHP9as0XNgQanIGAcTFZ+rmQgZ107a0eJAjm+5FqAPrZaTrHyJZsNdzAz/AO7D831tzgbFbSvv4GlMY9YihDe8ADJTf4rQ6sxC0xPyWCsfBYg0it8nCc7TH/M7QgAibn5nSWG3lb7HnOcIbhArtmPao5iKwbGLuA4pyW7VfgmIWnup2VfgjD2jWLbeJjTUEKCuz/UrRYxbTe6vyWAaFn/4C0AQ99pP6OGbZfNUlyKOelyzX7SGE6A7arSmYadL8hfhmAIV9+08fsJCgDTXDfWccfnLW1mA8Ek8sAftPtdzedRpdGgnui2W6SI2A5c/RWBQh33JxBU7xEpJjsqSzkKU2SeT9W+eE6BpBy8Ujd1j5xWgxC3169wjk78iOzBNdyewj1/PsvhUkZAdzreqUUynh0NW2yDG7Gog6almzQRwe82+ryAwG2jC/ZyBtJLZyRiQCOi2DDNygIlmB/quN9m2sa0/s4qv9lxEVh9bYqf5mYZyhvhwmQDi+a6KD7F/h1Py9/ZQTdzbfaTJebfcNnYwxaLs9zbmpykljFKgJTpA7sO+ItzHzJNv/BPBDFuzEQnRNxHhj5S3eOsrcejXM1AIBU+npEH2KsP6I4fh+d7YHHHaX6zL8vOvJde92ElhxXFtDfh5b6jD0w0aThUpSYRO7tA2l1IWE4B/XP7+JtUZSfa4nxD2xVQ9aILMI7oVSWuXbwxaAcHERoFFc7NUqOD9/O6oekOv89UIGHpv8rO2rn7cQfI7bxtyBwZWPmT+tK2VadtPpsR389tOLfh3mkc6shRabWRYY3g2CUxQ2Hhel8n+AXP1ZVaGnz6m3uGvl5Yt1pdTIrxDiYFZHSBkvnoPEka8l33hbr6ZYOlXu4Bs8h4gL+kixxp7f9QfLvZorANdnd+XuEqibXze1fbbr1p2uJB3Z/qEejGukck3z88cIEx3X0tDE9aNDsvN7HTHbKho9Bwj/7BNybLBYGQo3UbcuwRgYjuxch83Zp/PJzjaV6OJlTpW1usRsbODI6HDbUvdabNYWMkt2J0PDzhDPakx3o/pGUKE3WRle9ljJoKXEAjgECLBIuX5aSDA5IUskhaSkjuqBx3LAu8RaIikDeCDJbsNGNG7zWC6CL9e9caxG2sA993nO4rI7cWA/h87DAe2x2lsOdYzVelRBK3zthotVrKPtDs6nvCuLtVk084G8mMvD+79OFcG3pVavGkki9KOYnrUSpCe+qcPEDuMUQSZWjHX+KpR/MbrD9AssXwWgIJy7RNJGbVjTsqRij4uyqCMVc843y7EtPH76MluXIbkyuFAdoHagnsFwEn7ZBAJUSt3udGF3a+n2CVVcUn6zrrLgy5GO+OW/IXRxnq/9Veb6DSgZlnbJjZa9ENPfK5KNhh9yMh7PW7GBFZZklMF4/P1VjWQvd5HoJsz3l+fjtrKSXFmUr5pY6vH/puEsYtFC5f87pN2m+/4A0QrL6S7vsmNGiGIh2xsyL9u+L62k77/FngTJfY/8Yq7RIERVuOVvR9+Ti8irZw/ylHEAM1hp9CIeyy+Oghsr1UCr9lSv9WgjlQxa34nwgAk6T6zZDbIY1QJiP7JOwXgIcqMG6wq0s6upJJeF8fgRGeHY11ANRHlV9R0jZY6N2KovSodChzGAAcz80FiG9/OCaySmC5o8ySPMS0gRogsBA+gr0kFdSihbvQSInNrfPrt/LVp7OZ6aKFGA6/rl53KXxN1ohEtlXeSvf7LGS1LaVaaxlCT+jk65Fd0trRS8e8NdUki/Gq79CKh+fEERBtx0jPufIFEvra/WZuaagUVIU1/U3NMCNtRhvyXEJg0PjD4LEGU1K9vhZHZTm5SpOWS5C5EhnghoAI8+jn0kOqEeYk76ZObrkiAYadHq/guGyJSBsEQ5SHQrn4RSWxaUdaEUkXPlX2oECCf2TWKWdHs7JVcRaHzFopE4UWCuwu4EeIkgih8fHob9YbqxNM3C+vvXjkG/KNMAC8l6A5K0CZQ/N3bfzY6a4ecXU9iPtMr3xDnQFnpbfWVFc4+h8RyDCcnuhJAYQabrqp/M4Oduh1btSEOZNqG4Bn4CeOxt+hl3AKXyHZsLoe9hzDmeO2EcnBbMQ0RYIOD/0q7RdUUlhrRiZeodjpgeREWwLRyvli2JSzGMmTTL3zE7OjcPL1YSKshqB0KsIq+4Yy0y2amabpIr95Lfdalc7mBHf9t38ff+MOmpxYO+LY3sSNG9MekoTttROrHiA2N+AIb5SQPFqa0S3uEoMfXwdAml6r8cOGG/zP2QHEBlB2eP2AwGN1YRDTIWfPt5VA2x/NUbIVW/2mZNC97o950n7PREJPmqdNRpu9yeirXwmTcIUWXMCKPXxGqAv8hVMOBPHRgwH9ck9MNDuCFCYpW22lMSjtWrMjqGBrJxDC4bahorgy2WX7vCRKxmMvjJbaPRSpdtMJmYdTpE9IFAPRIsTMbWPzaRScI23Iy0pq2Mf0A9FGNGn8JViuGj90e1EIvnmHhyNvGBRG5pJV7whfgmNt1uiNz3ruG/87T5QCdzW7bYhY/N7icrXhDzWDTlNlYTOT302ycxwhR9TsNcGBGmatyORlHkRlqc8b9a2q0V936pE/ENjB+S8Nl2nf53tSnnj8IvFTBtwshhg2qrwbHFSTl8fRD2L4eHvr730f6dYlCA0FzZXZvEe2BGz44NL/stukP5PkIw2kolaVudGSPnej9tpDS+GZtadGNnuw3iGBhFJ6FjgzS1xXYT6D2EbE9h6KpdpmoNEvquoLi7MDlAL/B20RfkjKGtWsuBGQph8AOUdjCd6YM9LIkOb1O2ZgwEo33fHPSGUdJs0huPUqNygMe1fQlEPVozgzHcsTwRDcKXKFdXRJXltrt3sKJ83qQP0XYItRshB6YMqTQg7Nyn3TM9BfGvuu5cwc7LB1ngALQrPhU8aNL9EV1OXbwWHkaVZs+ri2JzbuPxPnwOi4Cig60DvX0rTN/tsuvLVJa3MZxg18BU6cVBrSlv4tl23Ds+oFxW3UAhGnCE7gh4lc/RLnNI3CVQqpIDokSsRASZ00nBs2MQN5VAzuJnf8R8DCCTUV6t6qtzXSt+b5jr0OUT++z7X9RXaJLeUG+rudafo1noc0Z8rwMmqydtnSokbD/U52kcoZtfhrQGG+xaRfn31wfnFmI0kt4aVOBkd9IFsWQTOIxpHYzLfAVxTi/Ddy5xb5tfr3PeKm7DoHC1g+MG6UAl9E3wuEDxEXZxt4t0f2xQIMHwvL0Ja3HyZXdGbTB3wM7MysceLz084NE6myX1VyqmC1reOuj0mPOdTLnHzB56SFM1BrOheq0F2T8s1h73ShXCwDWwnCjdtfRj18N2EuUq7LGqAFCCW0GB/5p26M6BfT0pgBkawvcsfT6Hyc9sgP7g8+48VvL1txKKY6YlXoEG7b7IfI1G9RKFlB+w59BiZgjRbVKMXssNun0dnqwpKRI5T7DrMNMj626ztOFMblklJ+nBcJp/PSV0SRe3rU1c285NMkWWOb5raqi/W+0q1MUI6rGc5KXaCmvK/Rr7gzGQZMTWnCqy9D3797RAYfBsi45wjaG6il/7XjgQnOyIL+KZm1ZpKSgl7KX+nwC9ZS0GNqUv8DIT/4D9mhSygvhA383hESLMuBokzmpodXC1dVTehal6coIjTG/5fhvquoNyXRhNjE4oDqZdVqOPcQsVoXdLJqjo+iXXonoZV4nV/DVWAQLcHp8EgaTtDnjPzGQVZK4y+AHdV09jXCvtrGpCn90zFXGX867ILkE/d6CxsR+faevMBzqI9S+M352v+GE6rWgckhftDlo+m7JzBithzzWcYNq3OFG1bQBvwSGYCRxrcLlPXX4FO5juOuX/KlCxNg8sLKif6yHaRgmuwUGpNl+rKrGPuEDjGRjOZT30oCRkiQoZwYFtXYyQWtL73dHfS291NQa8Lcu+vLDhsJU4IS4tvapi/H/1Eh6dtM5baMiwhbeyJDJaeF/82vEklXJ5IGdBX1CMP1BVcwvvMg10iKxSjwpC4eEGGrLL5HqQrcdcKdtTMwiKI1Bp4tSAJ1E1uTJ5VpzDPGJwxrTLSHYin6HOd30/1dp08ByTATL7s+EvmFEUpP0aGicDmFBiqULRoMlc4WeJIfD/ctUCWgSOCEImer58s53Xx8OtLxIeMCnghYR99dsg6+eytSMp6qG9Ks5SEPNCOeQSrG4YvTe0i/Tazh9Uw1VSZAhb55bofy431N5GL9OmWUK6vzB+prp+J9A7zMw51DxZuuPRHueH8lBS9JeHW3chcWl+aRMAoWfAfO5ZEIgdF0w31gR5Rb3Y/6v6FymlFoNPE2YgAwPGYBJ6MZf7aKw2YbHwZ8WT5fpme62x+XIAmPd5pNCejdPMWuvQX6mv+noYeKLqmLOr7vJD8/f/y5RWnoKjeLvBmRg2Sy2nePXVTmHUGmyinBM4CxA8yXhjJHbbzxYLzLMR5Nv9ByEGr8G3IkhG9nYZHVQPclqbQzmvXNUH6L9xD5T/OSgx5Pldopdl3c4dFs8+04lyvthILbxrgIImeIdx06aoL7jaiQ3ftA9CcUgA4EEP6Xj4NoqlLcEEz+O2Q0sK/nFIwAU9hDvMMWNzSvpil0cwmVPOABw8lXY69HAmFqHNRxZI7i0AEAFly6RDrIhZ0alIBL1N+g1tpc7xxlPx338zo6KOht9u9oILzihnYtFgscC9Nqf2znkOXmNNukIzkTeY7gRLiv2bntt7RzJYeEbOI9EQ0fmKRMCM4A0TokcOYp/8m4yzcJghRk6EdGlplUyxJ/28Y27sb/uWC+LJUl88qdQmVE2VXLSwxPTwzEe9NvdkLNPV8FKiLiVcQ8e4HEpsEu+M5kitO4nJn3QSJMftwynGmSzns0cO2CW4Xh9554MnqNpv2jM2LRD1wHNB28MqKQlnuMEV8xO9O1OTVbw7OHQ1bWYYfXt1OtYLKVSSLNzwQ6FN0e+COYuC480Q3a/QSZuFVsXw/9DZMVGdytNWmN/sS/aij1GIJMGAmM6rNPha5sh1ddUqUCNK2B+0whHTrAzIwo6pFtiIjyY8MYlltGR8xnIAl6ht3DSZaCmAPVTzqCWUe5Va7/2TSrNhDxZU1Zms7tcdz+J2AVaOjYnW3IUiI3JTPCxnz1fM27Tw9fJrh7YfC0Q2PJmT76FFuYhqqx0iREfLTebggM/3JCGWQzPPUEpo243OiwLrJVRtYJUFeS+Q+Ml3REuTBhhEXSZHJqtzDPZcLZOFTV81sh3zaSzaeE2Ir3JhHebvNSU7Bjv8tRgLJXn1XC6p9Vg350dMh6StGbXUIdXHdsHRwr/HlL+mZwDGdHfMwatsTJ4i5hD4X51o4apuLIfi+iVd+/mucfa/0K02geePRubpZFbBIEDa/8cPlJu0qYWNpRfo48sx1iAEF/tbFbJDdmOOQtNUUPnPBFGHbt3pFMe/k47RxfLesVKh1Wk4jGlRa7YaohKYNPXB7VVwRtEjJrp9UGisTuPK2IkLJtAu6E/mrgT1lkbWLD0tmC7sBMOd6WodizBvuP8Jp0njE8fGdVPyy4f9+sQu5AnhwTQ4kLxpMwf8XvCZ1osOjnajjrna0Fvyra/DonWA3T5XYzMyJXLuhQJRnMae/l2Ebb051O3OaTQhK93ayjbjiMR1dHHNmresWW32/PzuMHFa60qWMglPxzmFFhZ5o/YHk2g/voy1B/5fVGeoikICdF/CKXKWwodbZ5cauFjfGA5bUxStyb6gFrbJhwzUhck4nlnqmbCaCVZhTFwbdpTpfGMChVUay2QrjTRU6QPk/w2ZlYqy6m4njwcFV0QOF9EuMlQyTyjhmN9jvziNVU832PKWKU0tN9cxQb4oJfFmLMiOiKVFlGL21WfnpuaRMuW0r/WjE6B+62PySBH1T1DkA3WF+Xt6bYTsINAWgDYPJCTdJZplmW3RMnmpqZRQ5ZrxLj/N6SY7FeNwvK60D254vNadURG8683sBc1f7e0Pc6LK9sy4RPQ+UN+67QJnEqwHbN1Q3Pnz0TG4X9sTno4cn78ysUsUKuvSK70hsqudbLdOxiDvhtAbjcET+/uM4+ADLWw1is5pOoxrkrvNF/FNv2Mh7nN43iBHAxBJ8qoqhTQ/IJZr0jo9PrjFskHn+K53q8IN6KX/N2NJzrAp3LLuovcw8zhUTBOCZByuD0YPIcrTSEPZ/avWCWV4dpIawJk7S3ISWjEgd4SpsYNpzB7RzGvNFxDOPNM0jRoS5LnkhNJlTXiswv3se3qZJPPqZ6D95DViLYMUhq0lHEtkdK67ytcGZMrmBL6VQU3KV1q1RLpGTB+0pPYO7dSobKKzWHff09fjn3E6DvD8VgBykpa8Lx0Lg+pyNcC09HKHNbMFseB1vzB88nOboMWV/bo4QGX//SnFAhHKpYE83/Mk6867C5M+uG/NHflNNDJ/Pvx7yoxJ7qYcyt4n/zQcHC5jYhYw4JNPyd4HlsuASxA8D6D2LB5Gydp6Vkwla1/6a26ACJuBfsUsgu2G5rm9/V1EKj0cHLdIHtNbjLJ7Trq5bo9OV/QMkSPC1SJbdbQ3PMa4ONfFI8Y5NwXhKruwspATZON5tHU6xucNjPTw1tecxZES/3TZYmd9NmyLYiiutdNbhqVCLs0WQLZXj69GEdnvnoSZAaAWVL3ijFxYj30bSwDpxJ6oLA2SEXh7/C8/6FOs5XMEZKorNB+Vb0XeqwZiiYes3s5HrH5KBWXZgWrRuqQSfBzly2qCAQBPzGe2mBL//2guxBmiP6IzgaVCGg0NUT2dtJl3+EOsjkdmgYe8qK3qfr1P2MKcB+DHampY/IxhV+YUCxM8KAjhkg5WX1fBWCbgPGy34EBGyAI0livkF48MpySiUAcZ8kBl6aKL/q2zdNmdUrIeg1bWLuD6sLe3Jsjqt3kblbsZ/WgBn4GP7wKNbugq0Vdt8eEnP7B5+W8BzOVoBX+4639n/UK9A7s4ernSlpP5+M8c2VxU1WgH5vgS3GDLS7MMWeKLmQg9LNf97TEBbYu+pMucT5YAVmC0GrbzwYojY+L0OLZ5yOX0c4AeVGljNQ2A8wZ3UyRSY8gHwFKw5oMp+j0J4Lennb3vGLfOrPp+lx6AyWvq8XRPjEo3OHVywlQh4iYpqTDJNSXnDFqcV993NZaB+p9DnPL20C9HwBEAmncOtk2vulpYvEsfu8M27K9NMVi+wb2g2dRZz3Edl8zDaeCx9IRvSfvzdzcsGmbJi11WFmL5WTLnbN//7tpjYY7T7jcC+mO+fuppl6PQHn9l/j4kM7lxKvwORbfvFmNs1Kb7ILPQfdiiMU8ctoANRYmBu98MH8stcaHn+yvxwh9/JjDAGB/lKN9m/mfD9NswHE1mOmXMDObjM5k47Eia1xZ9GKZUXR1WfZ3I1VM3juvvYXcv+jMLSyCQpQlB5YrAEp3CBjYrt6MWRqvKRm9u9PAhhezxhUxn+IXF7AzvBs0JQZ7TMFPyYquWZ1/1zDwOivo2n4f/LR7ef7KDGvaiz5LoUPtupu3kHIzj3FUYBSM7iL7flSmKDB9xq1d9YH1gp92K41ixAOLpbS5OLsAmCYwYk+Yjaew8CSAe3v0K7hJPSR19c1Dm//ftz1xAwI/LWBO24isqYPpdO5WoCTWWUnp5rfJncX9PVVXXZAht2j+9b4A0WdsuUkZUGiLXp8T3zCu906knv2ZJEUuIJdRhUQ0TrpPB4HDowbtXVizDfdjfYo2Igk7kPcNuWXEcWtVwJHjAMGs/wAb2zpuPwBFxps4WJqmIRY8un3GnmWXOBU49yXGTKSX1K7JecjJiYWVJT5N6INwSinkDXxqYm1SUXYbgO/0axKa2mU0NKQ1doJXLkJPoS9wRYjZ9CPtQmF/hv2BbnY6stce9MDoafqvTm2C5MXxRmFTdnoc9EN7iv6TWUbDxEMGGI7gIs83BW4TyIwl4uHbUSUciiXvS5eceMOJMCWQD4KRnbTLML/04VxbWePE0N4Jj4dqTfvnbJIyP6XlyXyzqKXo7L6aihTdOIz3f6oJa5KDG8dJWG5BZ1SvnorX1WFEood24bZrbUld9/GzDkjYCFzefYQExQNjMwzE2PslIrRa2lEKkw/+CXhcWwgFiZ4n+snJnolplhSoHPQe8M2fkw35uJ+zLd7O0w6Oe8ChJjEdgJpsWEv1aZebcoMA47KGwzpVkIk52Jd7uf2tRH7YX3W20V1fHSB0rH+lA579fkcPifwKRg4n2tmFWiiPJWjmBKaJnVcF6fXB0vLSPD45oJoAtTBS2f5LR9Ke/sm+OveiEkPgcfnCQnGWZiNBM8e4XNyWLZbWz3xY2Iprv5VZGO0QgR6jXabR5Cp0Ige1+ydtp5ynsh3ixSa0OTtlzFZ94FHwrBPGVzo3ZCNsVYbo9KSK5wGVwhhbToLffOmb19h1cCmomnHVu5eFjKD0sXSaOFRzteWK0kD8hq6TqywfOUkvR+0E0rVpI6OjvS2QUXYsXL0aRQYX4n4FvojQfXl7vLWZ/QqpLqw8fnDOtlnkpJvm35PCnNoKmh866At3Qt3t6WK6Or7bS0F/nwSSXQbshaJkm/6w7IGLpmoUc+PPE0plvO0H6/hMquDQHt1dZ42Cu/OvgIw6cmQgvrB2A5CKGFKbAv+Y9rPCLsqbjVB4DbvoihJjOFLWao3QRkfymdZPXfvsCQfctEQiYWdQT5o89ThwFw67tRsTxfkfnWNxcK5Sas80sKNv2aPDelSRtgaCFl/Ui8rFCGrIeJDMXFE4mgI8FzLjQ/OBCmrGgyAFtT6STTpt/t/MSZ2uSFagsMEWKkXx4z3nfnY2f64Z/J5baS/dVBe8cq23uOGnHrbvGVuPEhN3y0UIhx/4kedOuwBmZZtjhaiwfS5xIouOHaZtkYSWC83NSIGR8VQigI4sZCnm9nnZhc6w9bGPX+l+3CQfZxe/L4L0DL9bO3WA3N2X9pEhcrgyvGGld2kifqA41VSnZhNK8PsfXuY72sLUD2tkgRZKkJXrTLB7uAKEA9h/90b68W7D79RbMYiBE3fcdvJkSDPjCtnrbbHVGhzUiiIKKyTr4JGgYEKYkPkV5RuYoyvrJwiYJ2AKYJmtVnPeB+bdW94t2+j6JWIDMxwdFdb8zJM8dyyhH7674YIesY6SsamfLDbpgZcZzRc4PrOPEoK3+zTh6oFBfF6LGz2SCTMqFKPFt63feGn6jjhLrX8kNv4a5wN0euiclEZI4odiVxY/KLQu0mJjyGWQKjwkf5pn0j9e9XnsKsaoBYE7a6tqvxuJ7ArS1/xqMLZbc8belP1UihoZhuVUlQIkkpQ3zhtiUCnvZi5adguPXOBg7EUhx4/9oK9AV3Db5+Wjr4YZzXERwGEcGb9zERTUJb7zMFj9ifKfKPKOBBtLy4yYsUJIqovIS+sGCv8nhVz2bbV5M8rdbOI7GO9Zub+TOC3uLJQC0nX0o/6zG1BOUEY2w0WqXdgT3BTO0BucXikFwkupKSswUAfMMsSRGD4xJh6m27W+8cIfNuqa7L2FVmDBF8353LHgIMGOg59dkYxFUivuw5sXLPa1IMzvqwjsatBOBjHy/QGHmjVrLaEn4Pot/RzFG5s/8rIlO5ZN7mx6Z5M9zkbqgkbzETNdS5Dbw54eJZ2vZSwuoxxHgy2HMytQTNqMKPMHDmNgff87cJ68gBZy7wjjq6bEGRCEs/pzN48KMtfiHy8VZ5BDp1ZgG5F5yx7/iaGqCaPsgyfpmqG4o8hRkA/QV9UDj8pBkD51zIs7+eJtE4B6uzyAo80FcOuGwDietdCRza+13su1Z6rFrByWu7wMr1e3W/ZILnSzoHcHDG37Mqv+VzdvNp1a6ltZRb+OLFZr3BLJhOHGRXWcSjGcq5P4Vimgn6/NHsq0Z+2/qZEeS6Aof2dHT54SLqb28bnMwP6NJhwPpFfA4hMbghBLFK33WLpN4sK6gfPW1dsBCJVlj3kqREcq3Wl0ROVMTW04bk0BAlVB26yOFQVsoSEHUJMQiisPhHzq/CKvyWZqAnXNGfs+mOyannZOiquDLEPxwkhe5ei96RFasB2avRq58s08VEowQFETW0+IIGRmS4/wNOcYeD8Vkur/jqILWxPgilVUn3matFnJMOM9IFLTTyg+J9nozjm6UDERzhjZzAud64zy7Ne8xgWeOb2avVHtE9ors35ECn2vjxTRy/qSZUgri5zJdkyzMb86kV3TKwt8rpSqCFc2JVtCSuO/jZBEHoZkk3KdB0Tu07qwDmFJeCp9ht08y3J3hfeiVCkK7jDheO4hZq6syfGSN9wFtBujV4b+5LDynT74apXeA0ExhBZECCpY6faYLcSuuOJ6T+cgva+vI3sg5sJI/aaT4c/yREX8+wLRnzwY0LGr3pE1cuQtg4G0QCbXpJl9twsYDbkyUC+JFUy3YpG2rqsRuBlqU7x7zB3XbXf0ORvjqGxtIitY2Pq9cNJwz8B6UwYNDF0A/51Y8KGDaS/xs1bOesFtY7vP52IjthliaKv8TzZlf4mdcu17PA5uK0tbBgFXO4zvyZfWYn5D46BXDasPImaFs3beBIfRxmDgk5RBxcSYgzan0nLfviGXIVfbzWRkRUvx3ukiQwIJJ8LO4ag6O0u3cNrWfGpzoQGUPESS/ihbw3XwWRZQUlq9TquUHUMAippIbcoji0u+dudVBgR6OKR31w9W1DfJ/IQAv/WCKWhhFY2XMEfvOGTtTCbHSOkPMEoDJH+b7CKGT9KHrgx3qY71iVTRWt515pOva2JLUoC4fU8ctPrI46PJYiSBMAktIfbGGHrzuNU7RHTqYS4ORZjloexnBSDsybBHK2gONVIoVnTjSc2HuLiTC4Nq7v5QeywFeVHBzitNSfe2kLivPOd/Fr8G9728Q76cdFPH+2V1vN5jC+4fyYpbzS9mMKoD7XRzZU6KNzIVuCPy8KTEtcH/vAU0jkHg8zmmWQY73ScBAxit7AgxHQtZaMz97OpfD6kMVGu4YLgD1+qp0f3HUI2vdV0aCGv3Th34dYqGkEz+aigdcnWTmGyvR4Mfq/YCPuxjHCM72oZrl6EHb080pXkylD5Br9aaAYErVvmS8YwfKG3JQzL2oKeCQdB+eq9ka5ylHR8rW/r2BoOK/HxaI+ezLd6OMRoO3+uMtGZLRZyDOpZ5KSqfjJ8aSS+9bZy35ys9fzarNOYUZX4oQ2DXicOz2zSHp3aqr9QpKt5mnGDz2+CkCV992N9MgZ3GYb0Ina6c6IJZXHlr4CPigUCGObo0TJUzFCwioVsp8BJKMY23FvDyzLAVlnmsZnqIO5IQlg+jK4BLUz9w55AbZOEdgLHKY8vx2HEjutSmHZzzSHPRC5Z09KDmi3DQzl+kE6SizIizrcZrzPUfLll7+S7tUWrSI+nL1O2scaCIlo89ZfWVVhPyFLan7uA399ULXD7joAeCTANpGRf34AuAWf+m9OKJnL21goi1++GU/pvwIPcj/p06MBxJMa9+J3gH2UlkVCowTJxNIC/q+TftYIvH2T4r6L1++jdzBNpnmtPaudFpNSnJTccWRdK55XL6zmcpsx8Hp4JUZnRckfhZuKY/OZ86cNIOz16kHmpAyfv1rObGJlP1s4PlIZXukG4BCGJqTA2xdZ0cO6xyhFp/9+Vm8J+Sf2yZ2voNvd/XfAvN9sIaiQbBR4xB7HPe+qhgluPPWCMIzKl9jcMw9LST52Hre6lAE27en4yaDRs9KawDP+pNvZfpxWrxn+ouM3mKtHtYXtuVjIJkviAIYMlT34/T7MTbsdwICerLS6AeLxeQpt5u/S2rEcy9A0vblROZnk9gZ8kebacV/w85ezq3a8nsgbZckdhuoKB5PQ9FcL5oPdq61Vvm6PxkRGaQwNEyT9MHtfM0T0MOGNXnAybu/ndrlIKY4weGjHNwyVDjRPy2GYmHdiUk+szrEOrV/oBrt4yWbyOHooyr4NcZ5DiOb+XDGNbIpWEAvPXla6MP9v5ct9DRUgJpqeb6GVuakWuTZW97JoUPwp/5rosuP3c+VFpSLODLuAE4NR8uSr2Ejb007b8rRH8HzD76ZjRVU6kMQivsvSrDwjElT0vaSLfTgamsIsZhXR68xQKCxd0btyAlI+aqJ8fylOvbSYZoczSzwjuUkCZOYyCssk6seDpf1nkrd15JT65uNQ/T3HMb5vkLCdzFKOta1fpfZUFBvoFXadY3cX8Pu6A5iIfG8VpIyTjBmEtzJXEknLgfxsSrNfsye5JGdHA16/CNgsXki5nEJxrAIEIr+KcJjlwL8Icb3uDZFYmKlFzXgNQl7ma5JixvEmV4A8PfFie8DIpkTFssmGYWpaKohtfqvxGm8PFdgBdHFhnN65VItcHZUESUl5k4BPRvSgmKYirqzhxjbH9zArsfrs3e6utC51m+SA6yLTdTi5836xCG9MqfTJ9NMYfKv+gTUGgYow4xPncva0qT6vNwflAsk5zhuUDvg5ZUiQuAuIUUrS32G/xBCuZG8d93+pXRTa1XJXk9w3gUDHdxK7mjKmp0eBYGC+nU5jurjJ/Bt56F0g2D1S6etC88LgMU9Cjy26F+rtOtktTAV5W/98rg86snrnWSKq75SO7KafSLMS/4AgQS52zWFwUfTiNV6vOM1TeQKOt8gD2Ul1ZxFtl+5E8lczpqHzytKcbCLnzr45aFJxGTqPDKo/aB5etzTsuqy0+datqs2Lpn8AyiKs9ctMxMZJewF799NEvV+l7zTUPMRyTVlwAbHvOKlqzp1U/p/BkaFIJ4QZOyMG3oUO3RC4GFZ/qhBhCS8RQsOJGefbmO2clB/EfcbpRyZnPpFpEBF/DVQyekFSSHG525Rl0JuFnHpqTO3Ipcap8oEOVAzq+M2KAEIbuClLAnH2Mf6CmzrEWarmuW9a366qY2sEqXvNV11J1Rc+sF2om1l4aINBNjdw/l/Y3rI8GNHwO75ya9Mlf/ksl2NgsOg0XU1el0YR8KLbae6Hel08Hsh779QfTvq/J58cdPucS4zlNxkVH3DU8DRq0za2xpo9OdVg3THiP9Dapshk0DeYVA6TWtIsUoTIjVd0QKGGDq01NTkOginuHP2b7pDGqhm7fGETLbws+SOYJYuwEdJ5rxS/1C1UD7Cc5raYruD0m4mKOAemq+zb32ElqilY8dkvB9b6BhDPtQcpHvnlgfl1ncRWv/lfgizgo4FM5UxsRodw4pnajFOXN5qa6COYIc5c5O+wHqtRbKRsCuaN4plOPzStObHGMPY5WpAUcXvxZQz4PWR2Hlrc4sd8Wms+Z9VSKN5EBh0ec7R1zsKOSLwrJoClo5Eo47yAs58Lu7zE9xWizy+ARGxnSbI9y0ARIWhb+6loBylqMhsKEudrP5zTZf8bI+fjyuREyau75mTonoxhEx4MFTJbuDrhY1Edw4BZ+T/3CXIsVIYzFEkAPiObLm8Y3uLBficplxLTM2Hgr5ndEQm2kkiWVz1Hqk0Ey4A8crGWuu0R8ayrGmT5r1YLZpz7DCL9YstQ2yE1Zdvb7njsDix7PuWHkDMgoFLbrWwIUfzIpTu4tO/u3Zn1SD9N9Xy4TYbWQxGkHUxveBAgPVBcPiOFfM9a/77SuXuWvgumxVckVEAGQz+S+CGLgRhgjUxP+31Ch7HK6LVnwdroeK1Sxx+qpfROydVMBtQKgkf5NFrmjBbudBNmuysS/jl5TUH9sSa0fVHqC3kuGw8xD416jgkZG7/T9FlldBKhkelcD5Q4uiRMAPeAO7bUjgySLRMtSDHEbpBfjymY45PBZVcJjqrYgDsR1Q88ShjSPtT+cg2l3rJ/VcUzqgkF2ZSR9hifo2wXYJsnQsIvR8zKw9Xfc/LEweT/HIHUqaiT5NLASNS5NUw6BcuilKAmBPoVf0/1lzLFnoRrxG41BpzqgldnTuDj5Fu0qSpeuUovt3ImlQUKjzi4FoiSzw/4lBjyq+HLj3VAWX9e4chxVEcipPDLwRxxixVZ7s8UV7Bry5YCt/9Mg2kQzEXfpuTpFl+yvZ04OhhY0nSSmOqylyERy2s3DJ0Wq7dhIsCcby0DsZvT8xEKYHUP+3WiAedIYiLh+1iNNd4joKyq3tR8nH5lQLKYSiROeKA5qo1VyIRL3r1+dcqgQoKicmpoImfQHzx5ncpQkAdS1eMYn/UCzi0LnbZEZmMwTEeOvj31pDYg8KAKzE8y4uyDKCn4MS7xYUvPsUl5fCJTa2pePztyJFIV/fuF3MenIHe1boaSJOoWjyuruXjCNkJ2Y9UMuQ7nHyREeqPj92uyRd1LVrniBH272ikbuYpKYG3zQ+Jm2uPxQi62s+kOSn4UD4KF3IlT7Dgz+FNrkPVLlR5n4i6cxQ9byfbu7jjpTu3+4jkOQn4NbpdK88T+TnLNWxnpJbVy1YTFD/liTMlILEqyGRPvjhOAG2uWvnbHwzbMFBulqVI5Ch6XpJP/CFxnwTIBJP2UbqhNV/8gjD1Gp5x/SSdGYhi/NVYYVMttAA8bl0oi6W+7gTZaqza+8z/D7W0i3urB+mjDFpg97pZo33wSZTsbNX3mbLvuI/RRaFw2vqaZ7Rbcnv2DzRdFfg+n+ljniwQHt6w2tL6PCHLC2ja2zR+Mt+hr+Ytf1chKept8ex2qXV/LV6U3UXlSaZAJo1MtJdhhGRnEkhqW6LfxR3Merl9tWg+zndQCdZRORtfoHJM7XRZDbCeCmlyLIEqIoKLyumCd778Fym6Um3rZlhr2wbBXrRW0dDeXyDooItLnirN7er2THv/pFpX2MDJ1zYBWKVsmtLQAWv31SFPE6CR/D1oEUhSHkFIwcdh8ts5Aj7gKq5D/8SB3EbYe/dM7oi8p/c+5agaBYM9Bh0vlwiiXIbVXI/LDlLQZY2AeGW2ZQIGfz6B9i/lsCT0+JQ7ee2f2MfbqVzmRRwuO14Z5DF7/KH60zgXBKxLvkNOtZi4c7OJuCxg6VF5HdFs0h1Jh6J6GVnLW4EiiYEvFuhtI0wwABOvQv/qcejLwPBNXfWIklaEF6hdSZTH5Z3fY8gue0F4sLjv9uYHUPRY3qN6PHQQaZUewXVcjkcNxRcQhmMsJjH0r8FJ97StMJ16jlPKAfV/yenkkdCZC1C9Xr1/mQiVov78+wYWdZIlTsOLd4RE2Ev1ypqTRMyB5C3hMnM6CN9HE8pjTVFk598Yrt53We5bu+RaGDgplJ+czpDBirY2jwgLrJWIkXm/VIX9DgYg+tl2LCvE+fg4pZEgLX+3/cpaGTRUN8sS0cgaaYhCZ+8sZenzIszLeNO5LBB1YKjtfM/TbNJqilci9Y0AZAumkV/aWtXxEuLNJcc3yE9ABHAIQb4QQqDucPlHxkc7YIgc0LSUXpjJjqLOsHrB/MyY1v8l99Jeyhd1r+wCPnCVimMYiiGTpcPGn3k/mhPIw3zN9qdlz4venSDJtppxNcIGySvAvy8U+AyI6T+MsQX3y6go17njYXjGjBx0fbx+hJKLNfU","iter":600000}</script>
   <script>
-    const CHECKS = [
-      { id: 'liq', label: 'Liquidity is locked or burned', hint: 'The creator cannot pull out the trading money (rug pull).' },
-      { id: 'mint', label: 'Mint authority revoked', hint: 'Nobody can create new coins and dilute yours.' },
-      { id: 'freeze', label: 'Freeze authority revoked', hint: 'Your coins cannot be frozen in your wallet.' },
-      { id: 'honeypot', label: 'Sell test passes (no honeypot)', hint: 'A tiny test sale works before the real buy.' },
-      { id: 'tax', label: 'Buy and sell tax under 10%', hint: 'Skips coins with hidden fees.' },
-      { id: 'holders', label: 'Top 10 wallets hold under 30%', hint: 'A few wallets cannot dump on everyone.' },
-      { id: 'dev', label: 'Creator wallet holds under 5%', hint: 'The creator is not sitting on a big pile to sell.' },
-      { id: 'minliq', label: 'At least $10,000 starting liquidity', hint: 'Avoids tiny pools that are easy to manipulate.' }
-    ];
-    const CHAINS = { '': 'not chosen', solana: 'Solana', base: 'Base', bnb: 'BNB Chain' };
-    const KEY = 'jakuzicrypto-settings';
+    const data = JSON.parse(document.getElementById('locked').textContent);
+    const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+    const b64 = u => btoa(String.fromCharCode(...new Uint8Array(u)));
+    const STORE = 'jakuzicrypto-key';
 
-    function load() {
-      let s = {};
-      try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
-      if (s.chain !== undefined) document.getElementById('s-chain').value = s.chain;
-      if (s.buy) document.getElementById('s-buy').value = s.buy;
-      if (s.max) document.getElementById('s-max').value = s.max;
-      if (s.tp) document.getElementById('s-tp').value = s.tp;
-      if (s.sl !== undefined) document.getElementById('s-sl').value = s.sl;
-      const on = s.checks || CHECKS.map(c => c.id);
-      document.getElementById('checks').innerHTML = CHECKS.map(c => `
-        <label class="flex items-start gap-3 p-3 rounded-xl bg-slate-950/70 border border-white/5 cursor-pointer hover:border-emerald-500/30">
-          <input type="checkbox" data-check="${c.id}" ${on.includes(c.id) ? 'checked' : ''} class="mt-1 accent-emerald-500">
-          <span><span class="block text-sm text-white">${c.label}</span><span class="block text-xs text-slate-400">${c.hint}</span></span>
-        </label>`).join('');
-      update();
+    async function deriveRaw(pw) {
+      const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+      return crypto.subtle.deriveBits({ name: 'PBKDF2', salt: unb64(data.salt), iterations: data.iter, hash: 'SHA-256' }, base, 256);
+    }
+    async function open(raw) {
+      const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+      const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(data.iv) }, key, unb64(data.ct));
+      const html = new TextDecoder().decode(plain);
+      document.open(); document.write(html); document.close();
     }
 
-    function read() {
-      return {
-        chain: document.getElementById('s-chain').value,
-        buy: Number(document.getElementById('s-buy').value) || 0,
-        max: Number(document.getElementById('s-max').value) || 0,
-        tp: Number(document.getElementById('s-tp').value) || 0,
-        sl: Number(document.getElementById('s-sl').value) || 0,
-        checks: [...document.querySelectorAll('[data-check]')].filter(x => x.checked).map(x => x.dataset.check)
-      };
-    }
+    const saved = localStorage.getItem(STORE);
+    if (saved) open(unb64(saved)).catch(() => localStorage.removeItem(STORE));
 
-    function update() {
-      const s = read();
-      document.getElementById('chain-badge').textContent = 'Blockchain: ' + CHAINS[s.chain];
-      document.getElementById('s-summary').innerHTML =
-        `Buy <b class="text-white">$${s.buy}</b> of each new coin that passes <b class="text-white">${s.checks.length} of ${CHECKS.length}</b> checks, hold up to <b class="text-white">${s.max}</b> at once (at most <b class="text-white">$${s.buy * s.max}</b> in play). ` +
-        `Sell at <b class="text-emerald-400">${s.tp}x</b> ($${s.buy} &rarr; $${(s.buy * s.tp).toFixed(0)}) or if it drops <b class="text-rose-400">${s.sl}%</b>.`;
-    }
-
-    function saveSettings() {
-      localStorage.setItem(KEY, JSON.stringify(read()));
-      const n = document.getElementById('save-note');
-      n.classList.remove('hidden');
-      setTimeout(() => n.classList.add('hidden'), 2500);
-    }
-
-    document.addEventListener('input', update);
-    document.addEventListener('change', update);
-    load();
-    if (window.lucide) lucide.createIcons();
+    document.getElementById('f').addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn = document.getElementById('btn'), err = document.getElementById('err');
+      btn.disabled = true; btn.textContent = 'Unlocking…'; err.textContent = '';
+      try {
+        const remember = document.getElementById('rem').checked;
+        const raw = await deriveRaw(document.getElementById('pw').value);
+        await open(raw);
+        if (remember) localStorage.setItem(STORE, b64(raw));
+      } catch (x) {
+        err.textContent = 'Wrong password.';
+        btn.disabled = false; btn.textContent = 'Unlock';
+      }
+    });
   </script>
 </body>
 </html>

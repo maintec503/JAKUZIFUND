@@ -3,744 +3,248 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Jakuzi Fund - Institutional Daily Yield and Capital Management</title>
+  <title>JakuziCrypto - New Coin Launch Bot</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
       darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Plus Jakarta Sans', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            obsidian: '#04070D',
-            surface: '#0B111E',
-            panel: '#11192B',
-            emeraldYield: '#10B981',
-            goldSettlement: '#F59E0B',
-          }
-        }
-      }
+      theme: { extend: { fontFamily: { sans: ['Space Grotesk', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] } } }
     }
   </script>
   <style>
     body {
-      background-color: #04070D;
-      color: #F8FAFC;
+      background-color: #05060A;
+      color: #E5E7EB;
       background-image:
-        radial-gradient(circle at 12% 18%, rgba(16, 185, 129, 0.08) 0%, transparent 42%),
-        radial-gradient(circle at 88% 82%, rgba(245, 158, 11, 0.06) 0%, transparent 45%);
+        radial-gradient(circle at 15% 10%, rgba(139, 92, 246, 0.14) 0%, transparent 40%),
+        radial-gradient(circle at 85% 90%, rgba(34, 211, 238, 0.10) 0%, transparent 45%);
       min-height: 100vh;
     }
-    .glass-card {
-      background: rgba(11, 17, 30, 0.78);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.07);
-      box-shadow: 0 20px 45px -15px rgba(0, 0, 0, 0.65);
+    .bg-word {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; letter-spacing: -0.04em; line-height: 1;
+      font-size: clamp(4rem, 16vw, 15rem);
+      color: transparent; -webkit-text-stroke: 1px rgba(255,255,255,0.045);
+      user-select: none; white-space: nowrap;
     }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #04070D; }
-    ::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+    .card {
+      background: rgba(13, 15, 24, 0.82);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,0.07);
+    }
+    input[type=number], select { color-scheme: dark; }
   </style>
 </head>
-<body class="antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+<body class="antialiased">
+  <div class="bg-word">JAKUZICRYPTO</div>
 
-  <header class="sticky top-0 z-40 border-b border-white/10 bg-[#04070D]/85 backdrop-blur-xl">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+  <!-- Risk notice -->
+  <div class="relative z-10 bg-rose-600/90 text-white text-center text-xs sm:text-sm font-semibold px-4 py-2">
+    Money is NOT guaranteed. New coins are extremely risky and most go to zero. Only use money you can afford to lose.
+  </div>
+
+  <header class="relative z-10 border-b border-white/10 bg-[#05060A]/80 backdrop-blur-xl">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
-          <i data-lucide="gem" class="w-5 h-5 text-slate-950 stroke-[2.5]"></i>
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-cyan-400 flex items-center justify-center">
+          <i data-lucide="rocket" class="w-5 h-5 text-slate-950"></i>
         </div>
         <div>
-          <div class="flex items-center gap-2">
-            <span class="font-extrabold text-lg tracking-tight text-white">JAKUZI <span class="text-emerald-400">FUND</span></span>
-            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-              2.00% / 24H
-            </span>
-            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-red-500/15 text-red-400 border border-red-500/30">
-              DEMO &middot; NOT A REAL INVESTMENT
-            </span>
-          </div>
-          <p class="text-[11px] text-slate-400 hidden sm:block">Automated 24-Hour Yield and Settlement Engine</p>
+          <p class="font-bold text-lg tracking-tight text-white">JAKUZI<span class="text-cyan-400">CRYPTO</span></p>
+          <p class="text-[11px] text-slate-400">New coin launch bot &middot; private</p>
         </div>
       </div>
-
-      <nav id="main-nav" class="hidden flex items-center bg-slate-900/90 p-1 rounded-xl border border-white/10">
-        <button onclick="switchTab('auth')" id="tab-auth" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 text-slate-400 hover:text-white">
-          <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
-          <span>Auth and OTP</span>
-        </button>
-        <button onclick="switchTab('investor')" id="tab-investor" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 bg-emerald-500 text-slate-950 shadow">
-          <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
-          <span>Investor Portal</span>
-        </button>
-      </nav>
-
-      <div id="header-user" class="hidden items-center gap-3">
-        <div class="text-right">
-          <p id="header-user-name" class="text-xs font-semibold text-white">Marcus Vance</p>
-          <p id="header-user-email" class="text-[11px] font-mono text-slate-400">marcus.v@jakuzifund.io</p>
-        </div>
-        <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-amber-500/30 to-emerald-500/30 border border-white/15 flex items-center justify-center font-bold text-xs text-emerald-300" id="header-user-initials">
-          MV
-        </div>
+      <div id="bot-status" class="flex items-center gap-2 px-3 py-1.5 rounded-full border border-white/10 bg-slate-900/80 text-xs font-mono">
+        <span class="w-2 h-2 rounded-full bg-slate-500"></span>
+        <span>Bot offline</span>
       </div>
     </div>
   </header>
 
-  <div id="simulated-mail-banner" class="hidden fixed bottom-5 right-5 z-50 max-w-sm w-full glass-card border-amber-500/40 rounded-2xl p-4 shadow-2xl transition-all">
-    <div class="flex items-start justify-between gap-3">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0">
-          <i data-lucide="mail-warning" class="w-5 h-5"></i>
-        </div>
+  <main class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+
+    <!-- Status -->
+    <section class="card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="flex items-start gap-3">
+        <i data-lucide="plug-zap" class="w-6 h-6 text-amber-400 shrink-0 mt-0.5"></i>
         <div>
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Simulated Mail Inbox</span>
-            <span class="text-[10px] font-mono text-slate-400">Just now</span>
-          </div>
-          <p class="text-xs text-slate-300 mt-0.5">To: <span id="mail-to-address" class="font-mono text-white"></span></p>
+          <p class="font-semibold text-white">The bot is not connected yet</p>
+          <p class="text-sm text-slate-400">This page holds your settings. Trading starts once the bot server is set up for the blockchain you choose and linked to your wallet. Never paste a wallet private key into this page.</p>
         </div>
       </div>
-      <button onclick="document.getElementById('simulated-mail-banner').classList.add('hidden')" class="text-slate-400 hover:text-white">
-        <i data-lucide="x" class="w-4 h-4"></i>
-      </button>
+      <span id="chain-badge" class="shrink-0 px-3 py-1 rounded-full text-xs font-mono bg-slate-800 text-slate-300 border border-white/10">Blockchain: not chosen</span>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+      <!-- Strategy -->
+      <section class="card rounded-2xl p-6 space-y-5">
+        <div class="flex items-center gap-2">
+          <i data-lucide="sliders-horizontal" class="w-5 h-5 text-violet-400"></i>
+          <h2 class="font-bold text-white text-lg">Strategy</h2>
+        </div>
+
+        <label class="block">
+          <span class="text-xs font-semibold text-slate-300">Blockchain</span>
+          <select id="s-chain" class="mt-1.5 w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white focus:outline-none focus:border-violet-500">
+            <option value="">Not chosen yet</option>
+            <option value="solana">Solana (Pump.fun / Raydium)</option>
+            <option value="base">Base (Uniswap / Aerodrome)</option>
+            <option value="bnb">BNB Chain (PancakeSwap)</option>
+          </select>
+        </label>
+
+        <div class="grid grid-cols-2 gap-4">
+          <label class="block">
+            <span class="text-xs font-semibold text-slate-300">Buy amount per coin (USD)</span>
+            <input id="s-buy" type="number" min="1" step="1" value="20" class="mt-1.5 w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white font-mono focus:outline-none focus:border-violet-500">
+          </label>
+          <label class="block">
+            <span class="text-xs font-semibold text-slate-300">Max coins held at once</span>
+            <input id="s-max" type="number" min="1" step="1" value="5" class="mt-1.5 w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white font-mono focus:outline-none focus:border-violet-500">
+          </label>
+          <label class="block">
+            <span class="text-xs font-semibold text-slate-300">Sell automatically at</span>
+            <div class="mt-1.5 relative">
+              <input id="s-tp" type="number" min="1.1" step="0.1" value="20" class="w-full pl-3 pr-8 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white font-mono focus:outline-none focus:border-violet-500">
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-mono">x</span>
+            </div>
+          </label>
+          <label class="block">
+            <span class="text-xs font-semibold text-slate-300">Stop loss (sell if it drops)</span>
+            <div class="mt-1.5 relative">
+              <input id="s-sl" type="number" min="0" max="99" step="1" value="50" class="w-full pl-3 pr-8 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white font-mono focus:outline-none focus:border-violet-500">
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-mono">%</span>
+            </div>
+          </label>
+        </div>
+
+        <p id="s-summary" class="text-sm text-slate-300 bg-slate-950/70 border border-white/5 rounded-xl p-3"></p>
+      </section>
+
+      <!-- Safety checks -->
+      <section class="card rounded-2xl p-6 space-y-4">
+        <div class="flex items-center gap-2">
+          <i data-lucide="shield-check" class="w-5 h-5 text-emerald-400"></i>
+          <h2 class="font-bold text-white text-lg">"Legit coin" safety checks</h2>
+        </div>
+        <p class="text-xs text-slate-400">The bot only buys a new coin if it passes every check you turn on. These checks cut the risk of scams and rug pulls, but no check can prove a coin is safe.</p>
+        <div id="checks" class="space-y-2"></div>
+      </section>
     </div>
-    <div class="mt-3 p-3 rounded-xl bg-slate-950/90 border border-white/10 flex items-center justify-between">
-      <div>
-        <p class="text-[11px] text-slate-400">Your Jakuzi Fund Verification OTP:</p>
-        <p id="mail-otp-code" class="text-xl font-mono font-extrabold tracking-[0.25em] text-emerald-400 mt-0.5">849201</p>
-      </div>
-      <button onclick="autoFillOtp()" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition">
-        Auto-Fill Code
+
+    <div class="flex flex-col sm:flex-row gap-3">
+      <button onclick="saveSettings()" class="px-5 py-3 rounded-xl bg-violet-500 hover:bg-violet-400 text-white font-bold text-sm transition flex items-center justify-center gap-2">
+        <i data-lucide="save" class="w-4 h-4"></i> Save settings
       </button>
+      <button disabled title="Connect the bot server first" class="px-5 py-3 rounded-xl bg-slate-800 text-slate-500 font-bold text-sm cursor-not-allowed flex items-center justify-center gap-2">
+        <i data-lucide="play" class="w-4 h-4"></i> Start bot (not connected)
+      </button>
+      <span id="save-note" class="text-xs text-emerald-400 self-center hidden">Saved in this browser.</span>
     </div>
-  </div>
 
-  <div id="toast" class="hidden fixed top-20 right-5 z-50 glass-card border-emerald-500/40 px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 max-w-md">
-    <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400 shrink-0"></i>
-    <p id="toast-message" class="text-xs sm:text-sm font-medium text-white"></p>
-  </div>
-
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-
-    <!-- VIEW 1: AUTH AND OTP -->
-    <section id="view-auth">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        <div class="lg:col-span-6 space-y-6">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-xs font-semibold">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            24-Hour Automated Yield Protocol Active
-          </div>
-          <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
-            Invest <span class="text-emerald-400">$100</span>. Earn <span class="text-amber-400">2.00%</span> Every 24 Hours.
-          </h1>
-          <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
-            Jakuzi Fund credits fixed 2% daily returns automatically at the completion of every 24-hour cycle. Withdrawals are verified through our 24-hour security clearing window directly by fund administrators.
-          </p>
-
-          <div class="glass-card rounded-2xl p-5 space-y-4">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Live 2% Daily Return Calculator</span>
-              <span class="text-xs font-mono text-emerald-400">Fixed 2.00% / 24h</span>
-            </div>
-            <div>
-              <div class="flex justify-between text-sm mb-2">
-                <span class="text-slate-300">Initial Capital Deposit</span>
-                <span id="calc-deposit-label" class="font-mono font-bold text-white">$100.00</span>
-              </div>
-              <input type="range" id="calc-slider" min="100" max="10000" step="50" value="100" oninput="updateAuthCalc(this.value)" class="w-full accent-emerald-500 cursor-pointer">
-            </div>
-            <div class="grid grid-cols-3 gap-3 pt-2 border-t border-white/10">
-              <div class="bg-slate-950/60 p-3 rounded-xl">
-                <p class="text-[11px] text-slate-400">After 24 Hours</p>
-                <p id="calc-daily" class="font-mono font-bold text-emerald-400 text-sm sm:text-base mt-0.5">+$2.00</p>
-              </div>
-              <div class="bg-slate-950/60 p-3 rounded-xl">
-                <p class="text-[11px] text-slate-400">7-Day Profit</p>
-                <p id="calc-weekly" class="font-mono font-bold text-white text-sm sm:text-base mt-0.5">+$14.00</p>
-              </div>
-              <div class="bg-slate-950/60 p-3 rounded-xl">
-                <p class="text-[11px] text-slate-400">30-Day Profit</p>
-                <p id="calc-monthly" class="font-mono font-bold text-amber-400 text-sm sm:text-base mt-0.5">+$60.00</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="lg:col-span-6">
-          <div class="glass-card rounded-3xl p-6 sm:p-8 max-w-md mx-auto">
-            <div class="flex p-1 bg-slate-950 rounded-xl border border-white/10 mb-6">
-              <button id="auth-subtab-register" onclick="setAuthMode('register')" class="flex-1 py-2 text-xs font-bold rounded-lg bg-emerald-500 text-slate-950 transition">
-                Create Account (Mail + OTP)
-              </button>
-              <button id="auth-subtab-login" onclick="setAuthMode('login')" class="flex-1 py-2 text-xs font-bold rounded-lg text-slate-400 hover:text-white transition">
-                Existing Investor Login
-              </button>
-            </div>
-
-            <form id="register-form" onsubmit="handleRegisterSubmit(event)" class="space-y-4">
-              <div>
-                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Full Legal Name</label>
-                <input type="text" id="reg-name" required placeholder="Sophia Al-Mansoor" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white focus:outline-none focus:border-emerald-500">
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Email Address (OTP Verification Required)</label>
-                <input type="email" id="reg-email" required placeholder="investor@domain.com" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white focus:outline-none focus:border-emerald-500">
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Account Password</label>
-                <input type="password" id="reg-password" required minlength="6" placeholder="password123" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white focus:outline-none focus:border-emerald-500">
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Initial Investment Amount (USD)</label>
-                <div class="relative">
-                  <span class="absolute left-4 top-2.5 text-slate-400 font-mono">$</span>
-                  <input type="number" id="reg-deposit" required min="100" step="10" value="100" class="w-full pl-8 pr-4 py-2.5 rounded-xl bg-slate-950 border border-white/10 font-mono text-sm text-emerald-400 font-bold focus:outline-none focus:border-emerald-500">
-                </div>
-                <p class="text-[11px] text-slate-400 mt-1">Minimum $100. Generates <span class="text-emerald-400 font-mono">2% daily</span> every 24 hours.</p>
-              </div>
-              <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-400 hover:from-emerald-400 hover:to-emerald-300 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/25 transition flex items-center justify-center gap-2">
-                <i data-lucide="send" class="w-4 h-4"></i>
-                <span>Send Verification OTP to Mail</span>
-              </button>
-            </form>
-
-            <form id="otp-form" onsubmit="handleVerifyOtp(event)" class="hidden space-y-5">
-              <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-center space-y-1">
-                <i data-lucide="mail-check" class="w-7 h-7 text-amber-400 mx-auto"></i>
-                <h3 class="text-sm font-bold text-white">Check Your Email Inbox</h3>
-                <p class="text-xs text-slate-300">We dispatched a 6-digit security code to <span id="otp-target-email" class="font-mono text-amber-300 font-semibold"></span></p>
-              </div>
-
-              <div>
-                <label class="block text-xs font-semibold text-slate-300 mb-2 text-center">Enter 6-Digit Email OTP</label>
-                <input type="text" id="otp-input" maxlength="6" required placeholder="000000" class="w-full py-3 rounded-xl bg-slate-950 border border-emerald-500/40 text-center font-mono text-2xl font-extrabold tracking-[0.4em] text-emerald-400 focus:outline-none focus:border-emerald-400">
-              </div>
-
-              <button type="submit" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition">
-                Verify OTP and Activate Portfolio
-              </button>
-
-              <div class="flex items-center justify-between text-xs text-slate-400">
-                <button type="button" onclick="resendOtp()" class="text-amber-400 hover:underline">Resend OTP Code</button>
-                <button type="button" onclick="resetAuthForms()" class="hover:text-white">Change Email</button>
-              </div>
-            </form>
-
-            <form id="login-form" onsubmit="handleLoginSubmit(event)" class="hidden space-y-4">
-              <div>
-                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Registered Email</label>
-                <input type="email" id="login-email" required placeholder="investor@domain.com" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white focus:outline-none focus:border-emerald-500">
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Password</label>
-                <input type="password" id="login-password" required placeholder="Password" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white focus:outline-none focus:border-emerald-500">
-              </div>
-              <button type="submit" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition">
-                Sign In to Dashboard
-              </button>
-            </form>
-          </div>
-        </div>
+    <!-- Positions -->
+    <section class="card rounded-2xl p-6">
+      <div class="flex items-center gap-2 mb-4">
+        <i data-lucide="wallet" class="w-5 h-5 text-cyan-400"></i>
+        <h2 class="font-bold text-white text-lg">Open coins</h2>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="text-[11px] uppercase tracking-wider text-slate-400 border-b border-white/10">
+            <tr>
+              <th class="py-2 pr-3">Coin</th><th class="py-2 pr-3">Bought at</th><th class="py-2 pr-3">Now</th>
+              <th class="py-2 pr-3">Multiple</th><th class="py-2">Auto-sell at</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="5" class="py-8 text-center text-slate-500">No coins bought yet. The bot is offline.</td></tr>
+          </tbody>
+        </table>
       </div>
     </section>
 
-    <!-- VIEW 2: INVESTOR PORTAL -->
-    <section id="view-investor" class="hidden space-y-6">
-      <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-emerald-500/20">
-        <div class="flex items-center gap-3.5">
-          <div class="w-11 h-11 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
-            <i data-lucide="clock" class="w-5 h-5"></i>
-          </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Next 2.00% Daily Payout Cycle</span>
-              <span class="px-2 py-0.5 rounded bg-slate-900 text-[10px] font-mono text-slate-300 border border-white/10">AUTO-COMPOUND OFF</span>
-            </div>
-            <div class="flex items-baseline gap-3 mt-0.5">
-              <span id="next-payout-countdown" class="font-mono text-xl sm:text-2xl font-extrabold text-white">23:59:42</span>
-              <span class="text-xs text-slate-400">remaining until <span id="next-payout-amount" class="font-mono text-emerald-400 font-semibold">+$2.00</span> credit</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
-          <button onclick="simulate24HourCycle()" class="flex-1 md:flex-initial px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2">
-            <i data-lucide="fast-forward" class="w-4 h-4"></i>
-            <span>Simulate +24 Hours (Credit 2%)</span>
-          </button>
-          <button onclick="openDepositModal()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-white/15 text-white font-semibold text-xs sm:text-sm transition flex items-center gap-1.5">
-            <i data-lucide="plus" class="w-4 h-4 text-emerald-400"></i>
-            <span>Add Capital</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="glass-card rounded-2xl p-5">
-          <div class="flex items-center justify-between text-slate-400 mb-3">
-            <span class="text-xs font-semibold uppercase tracking-wider">Active Invested Capital</span>
-            <i data-lucide="briefcase" class="w-4 h-4 text-sky-400"></i>
-          </div>
-          <p id="kpi-principal" class="font-mono text-2xl sm:text-3xl font-extrabold text-white">$100.00</p>
-          <p class="text-xs text-slate-400 mt-1">Principal earning 2.00% / 24h</p>
-        </div>
-
-        <div class="glass-card rounded-2xl p-5">
-          <div class="flex items-center justify-between text-slate-400 mb-3">
-            <span class="text-xs font-semibold uppercase tracking-wider">Daily Yield (2%)</span>
-            <i data-lucide="sparkles" class="w-4 h-4 text-emerald-400"></i>
-          </div>
-          <p id="kpi-daily-yield" class="font-mono text-2xl sm:text-3xl font-extrabold text-emerald-400">+$2.00</p>
-          <p class="text-xs text-slate-400 mt-1">Credited every 24 hours</p>
-        </div>
-
-        <div class="glass-card rounded-2xl p-5">
-          <div class="flex items-center justify-between text-slate-400 mb-3">
-            <span class="text-xs font-semibold uppercase tracking-wider">Available Profit Balance</span>
-            <i data-lucide="wallet" class="w-4 h-4 text-amber-400"></i>
-          </div>
-          <p id="kpi-profit" class="font-mono text-2xl sm:text-3xl font-extrabold text-amber-400">$14.00</p>
-          <p class="text-xs text-slate-400 mt-1">Ready for 24h withdrawal clearing</p>
-        </div>
-
-        <div class="glass-card rounded-2xl p-5">
-          <div class="flex items-center justify-between text-slate-400 mb-3">
-            <span class="text-xs font-semibold uppercase tracking-wider">Completed 24h Cycles</span>
-            <i data-lucide="repeat" class="w-4 h-4 text-purple-400"></i>
-          </div>
-          <p id="kpi-cycles" class="font-mono text-2xl sm:text-3xl font-extrabold text-white">7</p>
-          <p class="text-xs text-slate-400 mt-1">Total 2% payouts distributed</p>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div class="lg:col-span-7 glass-card rounded-2xl p-5 sm:p-6">
-          <div class="flex items-center justify-between mb-4">
-            <div>
-              <h2 class="text-base sm:text-lg font-bold text-white">Cumulative 2% Daily Yield Growth</h2>
-              <p class="text-xs text-slate-400">Tracking 24-hour return distributions</p>
-            </div>
-            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 font-mono text-xs font-semibold">2.00% / DAY</span>
-          </div>
-          <div class="h-64">
-            <canvas id="yieldChart"></canvas>
-          </div>
-        </div>
-
-        <div class="lg:col-span-5 glass-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between">
-          <div>
-            <div class="flex items-center justify-between mb-2">
-              <h2 class="text-base sm:text-lg font-bold text-white">Request Withdrawal</h2>
-              <span class="px-2 py-0.5 rounded-full text-[11px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                24H ADMIN WINDOW
-              </span>
-            </div>
-            <p class="text-xs text-slate-400 mb-4 leading-relaxed">
-              Withdrawals enter a <strong class="text-amber-300">24-hour clearing window</strong> and are reviewed and approved directly in the Admin Panel.
-            </p>
-
-            <form onsubmit="handleWithdrawalRequest(event)" class="space-y-3.5">
-              <div>
-                <label class="block text-xs font-semibold text-slate-300 mb-1">Withdrawal Amount (USD)</label>
-                <div class="relative">
-                  <span class="absolute left-3.5 top-2.5 text-slate-400 font-mono">$</span>
-                  <input type="number" id="withdraw-amount" required min="1" step="0.01" placeholder="10.00" class="w-full pl-8 pr-4 py-2.5 rounded-xl bg-slate-950 border border-white/10 font-mono text-sm text-white focus:outline-none focus:border-amber-400">
-                </div>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-300 mb-1">Destination Wallet / Bank Reference</label>
-                <input type="text" id="withdraw-dest" required placeholder="USDT (TRC20) or Bank IBAN" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white focus:outline-none focus:border-amber-400">
-              </div>
-              <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition flex items-center justify-center gap-2">
-                <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
-                <span>Submit for 24h Admin Approval</span>
-              </button>
-            </form>
-          </div>
-        </div>
-      </div>
-
-      <div class="glass-card rounded-2xl p-5 sm:p-6">
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="text-base sm:text-lg font-bold text-white">Ledger and Withdrawal Clearing Status</h2>
-          <span class="text-xs font-mono text-slate-400">Real-Time Log</span>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="border-b border-white/10 text-[11px] font-mono uppercase text-slate-400">
-                <th class="py-2.5 px-3">Type</th>
-                <th class="py-2.5 px-3">Destination / Notes</th>
-                <th class="py-2.5 px-3">Amount</th>
-                <th class="py-2.5 px-3">Status</th>
-              </tr>
-            </thead>
-            <tbody id="investor-ledger-body" class="divide-y divide-white/5 text-xs sm:text-sm"></tbody>
-          </table>
-        </div>
-      </div>
+    <!-- How it works -->
+    <section class="card rounded-2xl p-6">
+      <h2 class="font-bold text-white text-lg mb-4">How the bot will work</h2>
+      <ol class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+        <li class="bg-slate-950/70 rounded-xl p-4 border border-white/5"><p class="font-mono text-violet-400 text-xs mb-1">1 · WATCH</p>It watches the chosen blockchain for newly launched coins.</li>
+        <li class="bg-slate-950/70 rounded-xl p-4 border border-white/5"><p class="font-mono text-violet-400 text-xs mb-1">2 · CHECK</p>It runs your safety checks and skips any coin that fails one.</li>
+        <li class="bg-slate-950/70 rounded-xl p-4 border border-white/5"><p class="font-mono text-violet-400 text-xs mb-1">3 · BUY</p>It buys your set amount from your own wallet.</li>
+        <li class="bg-slate-950/70 rounded-xl p-4 border border-white/5"><p class="font-mono text-violet-400 text-xs mb-1">4 · SELL</p>It sells automatically when the coin hits your target, or at your stop loss.</li>
+      </ol>
     </section>
 
-    <!-- VIEW 3: ADMIN PANEL -->
-    <section id="view-admin" class="hidden space-y-6">
-      <div class="glass-card rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-amber-500/25">
-        <div>
-          <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-400 mb-1">
-            <i data-lucide="shield-alert" class="w-4 h-4"></i>
-            <span>Fund Administrator Clearing Desk</span>
-          </div>
-          <h2 class="text-xl sm:text-2xl font-extrabold text-white">24-Hour Withdrawal Approvals</h2>
-          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Approve or reject pending investor withdrawal requests within the 24-hour window.</p>
-        </div>
-        <div class="bg-slate-950/80 border border-white/10 rounded-xl px-4 py-3 text-right">
-          <p class="text-[11px] text-slate-400 uppercase">Pending Volume</p>
-          <p id="admin-pending-total" class="font-mono text-lg font-extrabold text-amber-400">$0.00</p>
-        </div>
-      </div>
-
-      <div class="glass-card rounded-2xl p-5 sm:p-6">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="border-b border-white/10 text-[11px] font-mono uppercase text-slate-400">
-                <th class="py-3 px-3">Investor</th>
-                <th class="py-3 px-3">Destination</th>
-                <th class="py-3 px-3">Amount</th>
-                <th class="py-3 px-3">Window</th>
-                <th class="py-3 px-3 text-right">Admin Action</th>
-              </tr>
-            </thead>
-            <tbody id="admin-withdrawals-body" class="divide-y divide-white/5 text-xs sm:text-sm"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
+    <footer class="text-center text-xs text-slate-500 pb-6 space-y-1">
+      <p class="text-rose-400 font-semibold">Money is not guaranteed. You can lose everything you put in.</p>
+      <p>Most new coins never reach 20x. Many fall to zero within hours, and some are scams that cannot be sold. JakuziCrypto is a private tool, not financial advice.</p>
+    </footer>
   </main>
 
   <script>
-    const state = {
-      user: {
-        name: 'Marcus Vance',
-        email: 'marcus.v@jakuzifund.io',
-        initials: 'MV'
-      },
-      principal: 100,
-      profit: 14,
-      cycles: 7,
-      history: [2, 4, 6, 8, 10, 12, 14],
-      pendingOtp: null,
-      pendingReg: null,
-      secondsLeft: 86382,
-      ledger: [
-        { id: 'w1', type: 'Withdrawal', dest: 'TRC20-9x84...f21a', amount: 8.50, status: 'Pending (24h Window)', investor: 'Marcus Vance' },
-        { id: 'w2', type: 'Withdrawal', dest: 'IBAN-AE41...8820', amount: 25.00, status: 'Pending (24h Window)', investor: 'Sophia Al-Mansoor' }
-      ]
-    };
+    const CHECKS = [
+      { id: 'liq', label: 'Liquidity is locked or burned', hint: 'The creator cannot pull out the trading money (rug pull).' },
+      { id: 'mint', label: 'Mint authority revoked', hint: 'Nobody can create new coins and dilute yours.' },
+      { id: 'freeze', label: 'Freeze authority revoked', hint: 'Your coins cannot be frozen in your wallet.' },
+      { id: 'honeypot', label: 'Sell test passes (no honeypot)', hint: 'A tiny test sale works before the real buy.' },
+      { id: 'tax', label: 'Buy and sell tax under 10%', hint: 'Skips coins with hidden fees.' },
+      { id: 'holders', label: 'Top 10 wallets hold under 30%', hint: 'A few wallets cannot dump on everyone.' },
+      { id: 'dev', label: 'Creator wallet holds under 5%', hint: 'The creator is not sitting on a big pile to sell.' },
+      { id: 'minliq', label: 'At least $10,000 starting liquidity', hint: 'Avoids tiny pools that are easy to manipulate.' }
+    ];
+    const CHAINS = { '': 'not chosen', solana: 'Solana', base: 'Base', bnb: 'BNB Chain' };
+    const KEY = 'jakuzicrypto-settings';
 
-    let chartInstance = null;
-
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      document.getElementById('toast-message').textContent = msg;
-      el.classList.remove('hidden');
-      clearTimeout(window.toastTimer);
-      window.toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    function load() {
+      let s = {};
+      try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+      if (s.chain !== undefined) document.getElementById('s-chain').value = s.chain;
+      if (s.buy) document.getElementById('s-buy').value = s.buy;
+      if (s.max) document.getElementById('s-max').value = s.max;
+      if (s.tp) document.getElementById('s-tp').value = s.tp;
+      if (s.sl !== undefined) document.getElementById('s-sl').value = s.sl;
+      const on = s.checks || CHECKS.map(c => c.id);
+      document.getElementById('checks').innerHTML = CHECKS.map(c => `
+        <label class="flex items-start gap-3 p-3 rounded-xl bg-slate-950/70 border border-white/5 cursor-pointer hover:border-emerald-500/30">
+          <input type="checkbox" data-check="${c.id}" ${on.includes(c.id) ? 'checked' : ''} class="mt-1 accent-emerald-500">
+          <span><span class="block text-sm text-white">${c.label}</span><span class="block text-xs text-slate-400">${c.hint}</span></span>
+        </label>`).join('');
+      update();
     }
 
-    let signedIn = false;
-
-    function unlockSite() {
-      signedIn = true;
-      document.getElementById('main-nav').classList.remove('hidden');
-      document.getElementById('header-user').classList.remove('hidden');
-      document.getElementById('header-user').classList.add('md:flex');
+    function read() {
+      return {
+        chain: document.getElementById('s-chain').value,
+        buy: Number(document.getElementById('s-buy').value) || 0,
+        max: Number(document.getElementById('s-max').value) || 0,
+        tp: Number(document.getElementById('s-tp').value) || 0,
+        sl: Number(document.getElementById('s-sl').value) || 0,
+        checks: [...document.querySelectorAll('[data-check]')].filter(x => x.checked).map(x => x.dataset.check)
+      };
     }
 
-    function switchTab(tab) {
-      if (!signedIn) tab = 'auth';
-      ['auth', 'investor', 'admin'].forEach(t => {
-        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
-        const btn = document.getElementById('tab-' + t);
-        if (!btn) return;
-        if (t === tab) {
-          btn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 bg-emerald-500 text-slate-950 shadow';
-        } else {
-          btn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 text-slate-400 hover:text-white';
-        }
-      });
-      renderAll();
+    function update() {
+      const s = read();
+      document.getElementById('chain-badge').textContent = 'Blockchain: ' + CHAINS[s.chain];
+      document.getElementById('s-summary').innerHTML =
+        `Buy <b class="text-white">$${s.buy}</b> of each new coin that passes <b class="text-white">${s.checks.length} of ${CHECKS.length}</b> checks, hold up to <b class="text-white">${s.max}</b> at once (at most <b class="text-white">$${s.buy * s.max}</b> in play). ` +
+        `Sell at <b class="text-emerald-400">${s.tp}x</b> ($${s.buy} &rarr; $${(s.buy * s.tp).toFixed(0)}) or if it drops <b class="text-rose-400">${s.sl}%</b>.`;
     }
 
-    function setAuthMode(mode) {
-      const isReg = mode === 'register';
-      document.getElementById('register-form').classList.toggle('hidden', !isReg);
-      document.getElementById('otp-form').classList.add('hidden');
-      document.getElementById('login-form').classList.toggle('hidden', isReg);
-      document.getElementById('auth-subtab-register').className = isReg
-        ? 'flex-1 py-2 text-xs font-bold rounded-lg bg-emerald-500 text-slate-950 transition'
-        : 'flex-1 py-2 text-xs font-bold rounded-lg text-slate-400 hover:text-white transition';
-      document.getElementById('auth-subtab-login').className = !isReg
-        ? 'flex-1 py-2 text-xs font-bold rounded-lg bg-emerald-500 text-slate-950 transition'
-        : 'flex-1 py-2 text-xs font-bold rounded-lg text-slate-400 hover:text-white transition';
+    function saveSettings() {
+      localStorage.setItem(KEY, JSON.stringify(read()));
+      const n = document.getElementById('save-note');
+      n.classList.remove('hidden');
+      setTimeout(() => n.classList.add('hidden'), 2500);
     }
 
-    function updateAuthCalc(val) {
-      const amt = Number(val) || 100;
-      const daily = amt * 0.02;
-      document.getElementById('calc-deposit-label').textContent = '$' + amt.toFixed(2);
-      document.getElementById('calc-daily').textContent = '+$' + daily.toFixed(2);
-      document.getElementById('calc-weekly').textContent = '+$' + (daily * 7).toFixed(2);
-      document.getElementById('calc-monthly').textContent = '+$' + (daily * 30).toFixed(2);
-    }
-
-    function dispatchOtp(email) {
-      const code = String(Math.floor(100000 + Math.random() * 900000));
-      state.pendingOtp = code;
-      document.getElementById('otp-target-email').textContent = email;
-      document.getElementById('mail-to-address').textContent = email;
-      document.getElementById('mail-otp-code').textContent = code;
-      document.getElementById('simulated-mail-banner').classList.remove('hidden');
-      showToast('Verification OTP sent to ' + email);
-    }
-
-    function handleRegisterSubmit(e) {
-      e.preventDefault();
-      const name = document.getElementById('reg-name').value.trim();
-      const email = document.getElementById('reg-email').value.trim();
-      const deposit = Math.max(100, Number(document.getElementById('reg-deposit').value) || 100);
-      state.pendingReg = { name, email, deposit };
-      document.getElementById('register-form').classList.add('hidden');
-      document.getElementById('otp-form').classList.remove('hidden');
-      dispatchOtp(email);
-    }
-
-    function resendOtp() {
-      if (state.pendingReg) dispatchOtp(state.pendingReg.email);
-    }
-
-    function resetAuthForms() {
-      document.getElementById('otp-form').classList.add('hidden');
-      document.getElementById('register-form').classList.remove('hidden');
-    }
-
-    function autoFillOtp() {
-      if (state.pendingOtp) {
-        document.getElementById('otp-input').value = state.pendingOtp;
-      }
-    }
-
-    function handleVerifyOtp(e) {
-      e.preventDefault();
-      const code = document.getElementById('otp-input').value.trim();
-      if (code !== state.pendingOtp) {
-        showToast('Invalid OTP code. Check the Simulated Mail Inbox banner.');
-        return;
-      }
-      const { name, email, deposit } = state.pendingReg;
-      state.user.name = name;
-      state.user.email = email;
-      state.user.initials = name.split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase() || 'JF';
-      state.principal = deposit;
-      state.profit = 0;
-      state.cycles = 0;
-      state.history = [0];
-      document.getElementById('simulated-mail-banner').classList.add('hidden');
-      showToast('Account verified! Portfolio active with $' + deposit.toFixed(2));
-      unlockSite();
-      switchTab('investor');
-    }
-
-    function handleLoginSubmit(e) {
-      e.preventDefault();
-      state.user.email = document.getElementById('login-email').value.trim();
-      state.user.name = state.user.email.split('@')[0];
-      state.user.initials = state.user.name.slice(0, 2).toUpperCase();
-      showToast('Signed in to Jakuzi Fund');
-      unlockSite();
-      switchTab('investor');
-    }
-
-    function simulate24HourCycle() {
-      const payout = state.principal * 0.02;
-      state.profit += payout;
-      state.cycles += 1;
-      const lastCum = state.history[state.history.length - 1] || 0;
-      state.history.push(Number((lastCum + payout).toFixed(2)));
-      state.ledger.unshift({
-        id: 'c' + Date.now(),
-        type: '2% Daily Yield',
-        dest: 'Cycle #' + state.cycles + ' (24h)',
-        amount: payout,
-        status: 'Credited',
-        investor: state.user.name
-      });
-      showToast('24h cycle complete: +$' + payout.toFixed(2) + ' credited');
-      renderAll();
-    }
-
-    function openDepositModal() {
-      const extra = Number(prompt('Enter additional capital to invest (USD):', '100'));
-      if (!extra || extra <= 0) return;
-      state.principal += extra;
-      state.ledger.unshift({
-        id: 'd' + Date.now(),
-        type: 'Capital Deposit',
-        dest: 'Principal Allocation',
-        amount: extra,
-        status: 'Active',
-        investor: state.user.name
-      });
-      showToast('Added $' + extra.toFixed(2) + ' to active capital');
-      renderAll();
-    }
-
-    function handleWithdrawalRequest(e) {
-      e.preventDefault();
-      const amt = Number(document.getElementById('withdraw-amount').value);
-      const dest = document.getElementById('withdraw-dest').value.trim();
-      if (amt <= 0 || amt > state.profit) {
-        showToast('Amount cannot exceed available profit ($' + state.profit.toFixed(2) + ')');
-        return;
-      }
-      state.profit -= amt;
-      state.ledger.unshift({
-        id: 'w' + Date.now(),
-        type: 'Withdrawal',
-        dest,
-        amount: amt,
-        status: 'Pending (24h Window)',
-        investor: state.user.name
-      });
-      document.getElementById('withdraw-amount').value = '';
-      document.getElementById('withdraw-dest').value = '';
-      showToast('Withdrawal queued for 24h admin approval');
-      renderAll();
-    }
-
-    function decideWithdrawal(id, approved) {
-      const item = state.ledger.find(x => x.id === id);
-      if (!item) return;
-      if (approved) {
-        item.status = 'Approved and Settled';
-        showToast('Approved $' + item.amount.toFixed(2) + ' withdrawal for ' + item.investor);
-      } else {
-        item.status = 'Rejected (Refunded)';
-        if (item.investor === state.user.name) {
-          state.profit += item.amount;
-        }
-        showToast('Rejected withdrawal and refunded $' + item.amount.toFixed(2));
-      }
-      renderAll();
-    }
-
-    function formatTimer(sec) {
-      const h = String(Math.floor(sec / 3600)).padStart(2, '0');
-      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
-      const s = String(sec % 60).padStart(2, '0');
-      return h + ':' + m + ':' + s;
-    }
-
-    function renderChart() {
-      const ctx = document.getElementById('yieldChart').getContext('2d');
-      const labels = state.history.map((_, i) => 'Day ' + i);
-      if (chartInstance) chartInstance.destroy();
-      chartInstance = new Chart(ctx, {
-        type: 'line',
-        data: {
-          labels,
-          datasets: [{
-            label: 'Cumulative Yield ($)',
-            data: state.history,
-            borderColor: '#10B981',
-            backgroundColor: 'rgba(16, 185, 129, 0.14)',
-            fill: true,
-            tension: 0.35,
-            pointRadius: 3
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            x: { ticks: { color: '#94A3B8' }, grid: { color: 'rgba(255,255,255,0.05)' } },
-            y: { ticks: { color: '#94A3B8' }, grid: { color: 'rgba(255,255,255,0.05)' } }
-          }
-        }
-      });
-    }
-
-    function renderAll() {
-      const daily = state.principal * 0.02;
-      document.getElementById('header-user-name').textContent = state.user.name;
-      document.getElementById('header-user-email').textContent = state.user.email;
-      document.getElementById('header-user-initials').textContent = state.user.initials;
-
-      document.getElementById('kpi-principal').textContent = '$' + state.principal.toFixed(2);
-      document.getElementById('kpi-daily-yield').textContent = '+$' + daily.toFixed(2);
-      document.getElementById('kpi-profit').textContent = '$' + state.profit.toFixed(2);
-      document.getElementById('kpi-cycles').textContent = String(state.cycles);
-      document.getElementById('next-payout-amount').textContent = '+$' + daily.toFixed(2);
-      document.getElementById('next-payout-countdown').textContent = formatTimer(state.secondsLeft);
-
-      const ledgerBody = document.getElementById('investor-ledger-body');
-      ledgerBody.innerHTML = state.ledger.map(row => `
-        <tr>
-          <td class="py-2.5 px-3 font-semibold text-white">${row.type}</td>
-          <td class="py-2.5 px-3 font-mono text-xs text-slate-300">${row.dest}</td>
-          <td class="py-2.5 px-3 font-mono font-bold text-emerald-400">$${row.amount.toFixed(2)}</td>
-          <td class="py-2.5 px-3">
-            <span class="px-2 py-0.5 rounded-full text-xs font-mono ${
-              row.status.includes('Pending') ? 'bg-amber-500/15 text-amber-300' :
-              row.status.includes('Rejected') ? 'bg-rose-500/15 text-rose-300' :
-              'bg-emerald-500/15 text-emerald-300'
-            }">${row.status}</span>
-          </td>
-        </tr>
-      `).join('');
-
-      const pendingItems = state.ledger.filter(x => x.type === 'Withdrawal' && x.status.includes('Pending'));
-      const pendingSum = pendingItems.reduce((sum, x) => sum + x.amount, 0);
-      document.getElementById('admin-pending-total').textContent = '$' + pendingSum.toFixed(2);
-
-      const adminBody = document.getElementById('admin-withdrawals-body');
-      const allWithdrawals = state.ledger.filter(x => x.type === 'Withdrawal');
-      adminBody.innerHTML = allWithdrawals.map(w => `
-        <tr>
-          <td class="py-3 px-3 font-semibold text-white">${w.investor}</td>
-          <td class="py-3 px-3 font-mono text-xs text-slate-300">${w.dest}</td>
-          <td class="py-3 px-3 font-mono font-bold text-amber-400">$${w.amount.toFixed(2)}</td>
-          <td class="py-3 px-3 text-xs font-mono text-slate-300">${w.status}</td>
-          <td class="py-3 px-3 text-right space-x-2">
-            ${w.status.includes('Pending') ? `
-              <button onclick="decideWithdrawal('${w.id}', true)" class="px-3 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">Approve</button>
-              <button onclick="decideWithdrawal('${w.id}', false)" class="px-3 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 font-bold text-xs">Reject</button>
-            ` : `<span class="text-xs text-slate-500">Completed</span>`}
-          </td>
-        </tr>
-      `).join('');
-
-      renderChart();
-      lucide.createIcons();
-    }
-
-    setInterval(() => {
-      state.secondsLeft = state.secondsLeft > 0 ? state.secondsLeft - 1 : 86400;
-      const cd = document.getElementById('next-payout-countdown');
-      if (cd) cd.textContent = formatTimer(state.secondsLeft);
-    }, 1000);
-
-    renderAll();
+    document.addEventListener('input', update);
+    document.addEventListener('change', update);
+    load();
+    if (window.lucide) lucide.createIcons();
   </script>
 </body>
 </html>

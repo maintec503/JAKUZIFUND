@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>JakuziCrypto - Control Panel</title>
+  <style>
+    :root { --bg:#05060A; --card:rgba(13,15,24,.9); --line:rgba(255,255,255,.08); --text:#E5E7EB; --muted:#94A3B8; --violet:#8B5CF6; --cyan:#22D3EE; --green:#34D399; --red:#F43F5E; --amber:#FBBF24; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg) radial-gradient(circle at 15% 5%, rgba(139,92,246,.14), transparent 40%); color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; min-height: 100vh; }
+    .bg-word { position: fixed; inset: 0; z-index: 0; pointer-events: none; display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: clamp(4rem, 15vw, 14rem); letter-spacing: -.04em; color: transparent; -webkit-text-stroke: 1px rgba(255,255,255,.04); white-space: nowrap; }
+    .risk { position: relative; z-index: 1; background: rgba(225,29,72,.92); color: #fff; text-align: center; font-weight: 600; font-size: 13px; padding: 8px 12px; }
+    .wrap { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 20px 16px 40px; }
+    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+    .logo { font-weight: 800; font-size: 20px; color: #fff; letter-spacing: -.02em; }
+    .logo span { color: var(--cyan); }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(15,23,42,.8); font-size: 12px; font-family: ui-monospace, Menlo, monospace; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #64748B; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; backdrop-filter: blur(12px); }
+    h2 { margin: 0 0 12px; font-size: 16px; color: #fff; }
+    .grid { display: grid; gap: 16px; }
+    @media (min-width: 900px) { .two { grid-template-columns: 1fr 1fr; } .stats { grid-template-columns: repeat(4, 1fr); } }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .stat .k { font-size: 12px; color: var(--muted); }
+    .stat .v { font-size: 22px; font-weight: 700; margin-top: 4px; font-family: ui-monospace, Menlo, monospace; }
+    label.f { display: block; font-size: 12px; color: #CBD5E1; font-weight: 600; }
+    label.f small { display: block; font-weight: 400; color: var(--muted); margin-top: 2px; }
+    input[type=number], input[type=text] { width: 100%; margin-top: 6px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.12); background: #020617; color: #fff; font-size: 14px; font-family: ui-monospace, Menlo, monospace; outline: none; }
+    input:focus { border-color: var(--violet); }
+    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .check { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border-radius: 10px; background: rgba(2,6,23,.7); border: 1px solid var(--line); margin-bottom: 8px; }
+    .check input[type=checkbox] { margin-top: 3px; accent-color: var(--green); }
+    .check span small { display: block; color: var(--muted); font-size: 12px; }
+    button { border: 0; border-radius: 10px; padding: 10px 16px; font-weight: 700; font-size: 13px; cursor: pointer; color: #fff; background: #1E293B; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .b-violet { background: var(--violet); } .b-green { background: #059669; } .b-gray { background: #334155; }
+    .kill { background: #BE123C; font-size: 15px; padding: 12px 20px; box-shadow: 0 0 0 3px rgba(244,63,94,.25); }
+    .kill:hover { background: #E11D48; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 8px 8px; border-bottom: 1px solid var(--line); }
+    td { padding: 9px 8px; border-bottom: 1px solid rgba(255,255,255,.04); vertical-align: middle; }
+    .mono { font-family: ui-monospace, Menlo, monospace; }
+    .up { color: var(--green); } .down { color: var(--red); } .muted { color: var(--muted); }
+    .tag { font-size: 10px; padding: 2px 6px; border-radius: 6px; background: rgba(251,191,36,.15); color: var(--amber); font-weight: 700; margin-left: 6px; }
+    .scroll { overflow-x: auto; }
+    .log { max-height: 280px; overflow-y: auto; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+    .log div { padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.04); }
+    .log .error { color: #FDA4AF; } .log .warn { color: var(--amber); } .log .trade { color: #A7F3D0; }
+    .mode { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); margin-bottom: 14px; }
+    .mode.live { border-color: rgba(244,63,94,.6); background: rgba(244,63,94,.08); }
+    .mode.test { border-color: rgba(251,191,36,.4); background: rgba(251,191,36,.06); }
+    #toast { position: fixed; right: 16px; bottom: 16px; z-index: 5; max-width: 380px; padding: 12px 14px; border-radius: 12px; background: #0F172A; border: 1px solid var(--line); display: none; }
+    a { color: var(--cyan); text-decoration: none; }
+    footer { margin-top: 24px; text-align: center; color: var(--muted); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="bg-word">JAKUZICRYPTO</div>
+  <div class="risk">Money is NOT guaranteed. Most new coins go to zero. Only risk money you can afford to lose.</div>
+
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="logo">JAKUZI<span>CRYPTO</span></div>
+        <div class="muted" style="font-size:12px">pump.fun new-coin bot &middot; private</div>
+      </div>
+      <div class="row">
+        <span class="pill" id="feed"><span class="dot"></span>Feed</span>
+        <span class="pill" id="botstate"><span class="dot"></span>Stopped</span>
+        <span class="pill" id="wallet">No wallet</span>
+        <button class="b-gray" onclick="api('/api/logout').then(()=>location.href='/login')">Sign out</button>
+      </div>
+    </header>
+
+    <div class="card row" style="justify-content:space-between;margin-bottom:16px">
+      <div class="row">
+        <button class="b-green" id="btn-start" onclick="start()">&#9654; Start buying</button>
+        <button class="b-gray" id="btn-stop" onclick="act('/api/stop')">&#10074;&#10074; Stop buying</button>
+      </div>
+      <button class="kill" onclick="kill()">&#9888; KILL SWITCH: sell everything now</button>
+    </div>
+
+    <div class="grid stats" style="margin-bottom:16px">
+      <div class="card stat"><div class="k">Open coins</div><div class="v" id="st-open">0</div></div>
+      <div class="card stat"><div class="k">Profit today</div><div class="v" id="st-today">$0.00</div></div>
+      <div class="card stat"><div class="k">Profit all time</div><div class="v" id="st-total">$0.00</div></div>
+      <div class="card stat"><div class="k">Launches seen / passed / bought</div><div class="v" id="st-launch" style="font-size:18px">0 / 0 / 0</div></div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2>Open coins</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Coin</th><th>Paid</th><th>Value now</th><th>Multiple</th><th>Best</th><th>Stage</th><th>Held</th><th></th></tr></thead>
+        <tbody id="positions"></tbody>
+      </table></div>
+    </div>
+
+    <div class="grid two" style="margin-bottom:16px">
+      <div class="card">
+        <h2>Your settings</h2>
+        <div class="mode" id="modebox">
+          <input type="checkbox" id="testMode" style="width:18px;height:18px;accent-color:#FBBF24">
+          <div><b id="modetitle">Test mode</b><div class="muted" style="font-size:12px" id="modetext"></div></div>
+        </div>
+        <div class="fields">
+          <label class="f">Risk per coin (USD)<small>How much to buy of each coin</small><input type="number" id="buyUsd" min="1" step="1"></label>
+          <label class="f">Take profit at (x)<small>Sell everything when it hits this</small><input type="number" id="takeProfitX" min="1.1" step="0.1"></label>
+          <label class="f">Stop loss (%)<small>Sell if it falls this much (0 = off)</small><input type="number" id="stopLossPct" min="0" max="99" step="1"></label>
+          <label class="f">Close after (minutes)<small>Sell anyway after this long (0 = off)</small><input type="number" id="maxHoldMinutes" min="0" step="1"></label>
+          <label class="f">Max coins at once<small>Stops buying when full</small><input type="number" id="maxOpen" min="1" step="1"></label>
+          <label class="f">Daily loss limit (USD)<small>Stops buying after losing this much today (0 = off)</small><input type="number" id="dailyLossLimitUsd" min="0" step="1"></label>
+          <label class="f">Slippage (%)<small>Price move allowed while a trade goes through</small><input type="number" id="slippagePct" min="1" max="99" step="1"></label>
+          <label class="f">Priority fee (SOL)<small>Higher = faster, costs more per trade</small><input type="number" id="priorityFeeSol" min="0" step="0.0001"></label>
+        </div>
+        <p class="muted" id="summary" style="margin:14px 0 0;font-size:13px"></p>
+      </div>
+
+      <div class="card">
+        <h2>"Legit coin" checks</h2>
+        <p class="muted" style="margin-top:-4px;font-size:12px">The bot buys a new coin only if it passes these. On pump.fun, minting and freezing are always switched off and there is no buy/sell tax, so those risks are already covered. No check can prove a coin is safe.</p>
+        <label class="f" style="margin-bottom:10px">Max % the creator bought at launch<small>Big creator bags are often dumped on buyers</small><input type="number" id="c-maxDevBuyPct" min="0" max="100" step="0.5"></label>
+        <label class="f" style="margin-bottom:10px">Max coins one creator launched in 24h<small>Skips serial launchers who rug again and again</small><input type="number" id="c-maxCreatorLaunches" min="1" step="1"></label>
+        <label class="check"><input type="checkbox" id="c-requireSocials"><span>Must have a website, X or Telegram link<small>Adds a fraction of a second before buying</small></span></label>
+        <label class="check"><input type="checkbox" id="c-skipMayhem"><span>Skip "Mayhem Mode" coins<small>Coins where pump.fun's AI trader trades too</small></span></label>
+        <label class="f">Blocked words (comma separated)<small>Skip coins whose name contains any of these</small><input type="text" id="c-blockedWords" placeholder="test, rug, scam"></label>
+      </div>
+    </div>
+    <div class="row" style="margin-bottom:16px">
+      <button class="b-violet" onclick="saveSettings()">Save settings</button>
+      <span class="muted" id="savenote"></span>
+    </div>
+
+    <div class="grid two" style="margin-bottom:16px">
+      <div class="card">
+        <h2>Newest launches checked</h2>
+        <div class="scroll log" id="launches"></div>
+      </div>
+      <div class="card">
+        <h2>Activity</h2>
+        <div class="log" id="log"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Closed trades</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Coin</th><th>Paid</th><th>Got back</th><th>Profit</th><th>Multiple</th><th>Why sold</th><th>When</th></tr></thead>
+        <tbody id="history"></tbody>
+      </table></div>
+    </div>
+
+    <footer>Money is not guaranteed. You can lose everything you put in. JakuziCrypto is a private tool, not financial advice.</footer>
+  </div>
+  <div id="toast"></div>
+
+  <script>
+    let S = null, formLoaded = false;
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const usd = v => (v < 0 ? '-$' : '$') + Math.abs(v || 0).toFixed(2);
+    const cls = v => v > 0 ? 'up' : v < 0 ? 'down' : '';
+    const ago = t => { const s = Math.floor((Date.now() - t) / 1000); return s < 60 ? s + 's' : s < 3600 ? Math.floor(s / 60) + 'm' : Math.floor(s / 3600) + 'h ' + Math.floor(s % 3600 / 60) + 'm'; };
+    const time = t => new Date(t).toLocaleTimeString();
+    const coinLink = (p) => `<a href="https://pump.fun/coin/${esc(p.mint)}" target="_blank" rel="noopener">${esc(p.symbol)}</a>${p.test ? '<span class="tag">TEST</span>' : ''}<div class="muted" style="font-size:11px">${esc(p.name).slice(0, 28)}</div>`;
+
+    function toast(msg, bad) {
+      const t = $('toast'); t.textContent = msg; t.style.display = 'block'; t.style.borderColor = bad ? 'rgba(244,63,94,.6)' : 'rgba(52,211,153,.5)';
+      clearTimeout(window._t); window._t = setTimeout(() => t.style.display = 'none', 4000);
+    }
+    async function api(url, body) {
+      const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
+      if (r.status === 401) { location.href = '/login'; throw new Error('Signed out'); }
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'Failed');
+      return j;
+    }
+    async function act(url, body, ok) {
+      try { await api(url, body); if (ok) toast(ok); refresh(); } catch (e) { toast(e.message, true); }
+    }
+    function start() {
+      if (!S.settings.testMode && !confirm('Start LIVE trading with real money from your wallet?')) return;
+      act('/api/start', null, 'Bot started');
+    }
+    function kill() {
+      if (!confirm('KILL SWITCH: stop buying and sell ALL open coins right now at the current price?\n\nCoins sell at whatever they are worth now, which can be a loss.')) return;
+      act('/api/kill', null, 'Kill switch done: all coins sent to sell');
+    }
+    function closeCoin(mint) { if (confirm('Sell this coin now?')) act('/api/close', { mint }, 'Selling…'); }
+
+    const FIELDS = ['buyUsd', 'takeProfitX', 'stopLossPct', 'maxHoldMinutes', 'maxOpen', 'dailyLossLimitUsd', 'slippagePct', 'priorityFeeSol'];
+    function fillForm(s) {
+      FIELDS.forEach(k => $(k).value = s[k]);
+      $('testMode').checked = s.testMode;
+      $('c-maxDevBuyPct').value = s.checks.maxDevBuyPct;
+      $('c-maxCreatorLaunches').value = s.checks.maxCreatorLaunches;
+      $('c-requireSocials').checked = s.checks.requireSocials;
+      $('c-skipMayhem').checked = s.checks.skipMayhem;
+      $('c-blockedWords').value = s.checks.blockedWords;
+      updateSummary();
+    }
+    function readForm() {
+      const s = {}; FIELDS.forEach(k => s[k] = Number($(k).value));
+      s.testMode = $('testMode').checked;
+      s.checks = { maxDevBuyPct: Number($('c-maxDevBuyPct').value), maxCreatorLaunches: Number($('c-maxCreatorLaunches').value),
+        requireSocials: $('c-requireSocials').checked, skipMayhem: $('c-skipMayhem').checked, blockedWords: $('c-blockedWords').value };
+      return s;
+    }
+    function updateSummary() {
+      const s = readForm();
+      $('modebox').className = 'mode ' + (s.testMode ? 'test' : 'live');
+      $('modetitle').textContent = s.testMode ? 'Test mode: ON' : 'LIVE mode: real money';
+      $('modetext').textContent = s.testMode
+        ? 'Uses real new coins and real prices, but buys and sells are only recorded, not sent. Untick for live trading.'
+        : 'Buys and sells are sent from your wallet with real SOL.';
+      const sol = S && S.solUsd ? ` (about ${(s.buyUsd / S.solUsd).toFixed(4)} SOL)` : '';
+      $('summary').innerHTML = `Buy <b>$${s.buyUsd}</b>${sol} of each new coin that passes the checks, hold up to <b>${s.maxOpen}</b> at once (up to <b>$${s.buyUsd * s.maxOpen}</b> in play). ` +
+        `Sell at <b class="up">${s.takeProfitX}x</b> ($${s.buyUsd} &rarr; $${(s.buyUsd * s.takeProfitX).toFixed(0)})` +
+        (s.stopLossPct > 0 ? `, or if it drops <b class="down">${s.stopLossPct}%</b>` : '') +
+        (s.maxHoldMinutes > 0 ? `, or after <b>${s.maxHoldMinutes} min</b>` : '') + '.';
+    }
+    async function saveSettings() {
+      const s = readForm();
+      if (S && S.settings.testMode && !s.testMode && !confirm('Turn on LIVE mode? The bot will trade real SOL from your wallet.')) return;
+      try { await api('/api/settings', s); $('savenote').textContent = 'Saved.'; setTimeout(() => $('savenote').textContent = '', 2500); refresh(true); }
+      catch (e) { toast(e.message, true); }
+    }
+    document.addEventListener('input', e => { if (e.target.closest('.card')) updateSummary(); });
+
+    function render() {
+      const s = S;
+      $('feed').innerHTML = `<span class="dot" style="background:${s.feedStatus === 'live' ? '#34D399' : '#FBBF24'}"></span>Feed ${s.feedStatus}`;
+      $('botstate').innerHTML = `<span class="dot" style="background:${s.running ? '#34D399' : '#64748B'}"></span>${s.running ? 'Buying' : 'Not buying'} &middot; ${s.settings.testMode ? 'TEST' : 'LIVE'}`;
+      $('wallet').textContent = s.wallet ? `${s.wallet.slice(0, 4)}…${s.wallet.slice(-4)} · ${s.walletSol == null ? '…' : s.walletSol.toFixed(4)} SOL` : 'No wallet (test only)';
+      $('btn-start').disabled = s.running; $('btn-stop').disabled = !s.running;
+      $('st-open').textContent = s.positions.length;
+      $('st-today').textContent = usd(s.pnl.todayUsd); $('st-today').className = 'v ' + cls(s.pnl.todayUsd);
+      $('st-total').textContent = usd(s.pnl.totalUsd); $('st-total').className = 'v ' + cls(s.pnl.totalUsd);
+      $('st-launch').textContent = `${s.stats.seen} / ${s.stats.passed} / ${s.stats.bought}`;
+
+      $('positions').innerHTML = s.positions.length ? s.positions.map(p => `<tr>
+        <td>${coinLink(p)}</td>
+        <td class="mono">${usd(p.costUsd)}</td>
+        <td class="mono">${p.status === 'buying' ? '…' : usd(p.valueUsd)}</td>
+        <td class="mono ${cls(p.x - 1)}"><b>${p.status === 'buying' ? 'buying…' : p.x.toFixed(2) + 'x'}</b></td>
+        <td class="mono muted">${p.peakX.toFixed(2)}x</td>
+        <td class="muted">${p.phase === 'pumpswap' ? 'PumpSwap' : 'pump.fun curve'}${p.status === 'selling' ? ' · selling…' : ''}${p.status === 'stuck' ? ' · <span class="down">sell failed</span>' : ''}</td>
+        <td class="mono muted">${ago(p.boughtAt)}</td>
+        <td>${p.status === 'open' || p.status === 'stuck' ? `<button class="b-gray" onclick="closeCoin('${esc(p.mint)}')">Sell now</button>` : ''}</td>
+      </tr>`).join('') : `<tr><td colspan="8" class="muted" style="text-align:center;padding:24px">No open coins.${s.running ? ' Waiting for a coin that passes your checks…' : ' Press Start buying to begin.'}</td></tr>`;
+
+      $('history').innerHTML = s.history.length ? s.history.map(h => `<tr>
+        <td>${coinLink(h)}</td>
+        <td class="mono">${h.costSol.toFixed(4)} SOL</td>
+        <td class="mono">${h.proceedsSol.toFixed(4)} SOL</td>
+        <td class="mono ${cls(h.pnlUsd)}"><b>${usd(h.pnlUsd)}</b></td>
+        <td class="mono">${h.x.toFixed(2)}x <span class="muted">(best ${h.peakX.toFixed(2)}x)</span></td>
+        <td class="muted">${esc(h.reason)}</td>
+        <td class="muted">${time(h.soldAt)}${h.sellSig ? ` · <a href="https://solscan.io/tx/${esc(h.sellSig)}" target="_blank" rel="noopener">tx</a>` : ''}</td>
+      </tr>`).join('') : '<tr><td colspan="7" class="muted" style="text-align:center;padding:24px">No closed trades yet.</td></tr>';
+
+      $('launches').innerHTML = s.launches.length ? s.launches.map(l => `<div><span class="muted">${time(l.t)}</span> <span class="${l.ok ? 'up' : 'muted'}">${l.ok ? '&#10003;' : '&#10007;'}</span> <a href="https://pump.fun/coin/${esc(l.mint)}" target="_blank" rel="noopener">${esc(l.symbol)}</a> <span class="muted">${esc(l.reason)}</span></div>`).join('')
+        : `<div class="muted">${s.running ? 'Waiting for new launches…' : 'Start the bot to check new launches.'}</div>`;
+      $('log').innerHTML = s.log.map(l => `<div class="${l.level}"><span class="muted">${time(l.t)}</span> ${esc(l.msg)}</div>`).join('');
+    }
+
+    async function refresh(reloadForm) {
+      try {
+        const r = await fetch('/api/state');
+        if (r.status === 401) return location.href = '/login';
+        S = await r.json();
+        if (!formLoaded || reloadForm) { fillForm(S.settings); formLoaded = true; }
+        render();
+      } catch (e) { /* server restarting */ }
+    }
+    refresh();
+    setInterval(refresh, 1500);
+  </script>
+</body>
+</html>

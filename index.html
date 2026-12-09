@@ -72,7 +72,7 @@
         </div>
       </div>
 
-      <nav class="flex items-center bg-slate-900/90 p-1 rounded-xl border border-white/10">
+      <nav id="main-nav" class="hidden flex items-center bg-slate-900/90 p-1 rounded-xl border border-white/10">
         <button onclick="switchTab('auth')" id="tab-auth" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 text-slate-400 hover:text-white">
           <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
           <span>Auth and OTP</span>
@@ -83,7 +83,7 @@
         </button>
       </nav>
 
-      <div class="hidden md:flex items-center gap-3">
+      <div id="header-user" class="hidden items-center gap-3">
         <div class="text-right">
           <p id="header-user-name" class="text-xs font-semibold text-white">Marcus Vance</p>
           <p id="header-user-email" class="text-[11px] font-mono text-slate-400">marcus.v@jakuzifund.io</p>
@@ -132,7 +132,7 @@
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
     <!-- VIEW 1: AUTH AND OTP -->
-    <section id="view-auth" class="hidden">
+    <section id="view-auth">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         <div class="lg:col-span-6 space-y-6">
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-xs font-semibold">
@@ -238,11 +238,11 @@
             <form id="login-form" onsubmit="handleLoginSubmit(event)" class="hidden space-y-4">
               <div>
                 <label class="block text-xs font-semibold text-slate-300 mb-1.5">Registered Email</label>
-                <input type="email" id="login-email" required value="marcus.v@jakuzifund.io" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white focus:outline-none focus:border-emerald-500">
+                <input type="email" id="login-email" required placeholder="investor@domain.com" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white focus:outline-none focus:border-emerald-500">
               </div>
               <div>
                 <label class="block text-xs font-semibold text-slate-300 mb-1.5">Password</label>
-                <input type="password" id="login-password" required value="password123" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white focus:outline-none focus:border-emerald-500">
+                <input type="password" id="login-password" required placeholder="Password" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white focus:outline-none focus:border-emerald-500">
               </div>
               <button type="submit" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition">
                 Sign In to Dashboard
@@ -254,7 +254,7 @@
     </section>
 
     <!-- VIEW 2: INVESTOR PORTAL -->
-    <section id="view-investor" class="space-y-6">
+    <section id="view-investor" class="hidden space-y-6">
       <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-emerald-500/20">
         <div class="flex items-center gap-3.5">
           <div class="w-11 h-11 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
@@ -457,7 +457,17 @@
       window.toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
     }
 
+    let signedIn = false;
+
+    function unlockSite() {
+      signedIn = true;
+      document.getElementById('main-nav').classList.remove('hidden');
+      document.getElementById('header-user').classList.remove('hidden');
+      document.getElementById('header-user').classList.add('md:flex');
+    }
+
     function switchTab(tab) {
+      if (!signedIn) tab = 'auth';
       ['auth', 'investor', 'admin'].forEach(t => {
         document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById('tab-' + t);
@@ -546,13 +556,17 @@
       state.history = [0];
       document.getElementById('simulated-mail-banner').classList.add('hidden');
       showToast('Account verified! Portfolio active with $' + deposit.toFixed(2));
+      unlockSite();
       switchTab('investor');
     }
 
     function handleLoginSubmit(e) {
       e.preventDefault();
       state.user.email = document.getElementById('login-email').value.trim();
+      state.user.name = state.user.email.split('@')[0];
+      state.user.initials = state.user.name.slice(0, 2).toUpperCase();
       showToast('Signed in to Jakuzi Fund');
+      unlockSite();
       switchTab('investor');
     }
 

@@ -84,7 +84,7 @@
 
     label.f { display: block; font-size: 13px; color: #CBD5E1; font-weight: 600; }
     label.f small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
-    input[type=number], input[type=text] { width: 100%; margin-top: 6px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.12); background: #020617; color: #fff; font-size: 16px; outline: none; }
+    input[type=number], input[type=text], input[type=password] { width: 100%; margin-top: 6px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.12); background: #020617; color: #fff; font-size: 16px; outline: none; }
     input:focus { border-color: var(--cyan); }
     .fields { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 14px; }
     .check { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border-radius: 10px; background: rgba(2,6,23,.7); border: 1px solid var(--line); margin-bottom: 8px; }
@@ -183,6 +183,22 @@
         <thead><tr><th>Coin</th><th>Paid</th><th>Value now</th><th>Multiple</th><th>Best</th><th>Stage</th><th>Held</th><th></th></tr></thead>
         <tbody id="positions"></tbody>
       </table></div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2>Wallet</h2>
+      <p id="w-status" class="muted" style="margin:0 0 12px"></p>
+      <div id="w-addr" style="display:none;margin-bottom:12px">
+        <div class="muted" style="font-size:12px">Send SOL to this address to fund the robot:</div>
+        <div class="row" style="margin-top:6px"><code class="mono" id="w-full" style="word-break:break-all;font-size:13px;flex:1"></code><button style="min-height:36px;padding:6px 12px" onclick="copyAddr()">Copy</button></div>
+      </div>
+      <label class="f">Wallet private key<small>Use a NEW wallet holding only what you can afford to lose. In Phantom: Settings &rarr; Manage Accounts &rarr; your account &rarr; Show Private Key. It is saved only on your server.</small>
+        <input type="password" id="w-key" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste private key">
+      </label>
+      <div class="row" style="margin-top:10px">
+        <button class="b-violet" onclick="saveWallet()">Save wallet</button>
+        <button id="w-remove" onclick="removeWallet()">Remove wallet</button>
+      </div>
     </div>
 
     <div class="grid2">
@@ -363,6 +379,7 @@
       $('btn-start').disabled = s.running; $('btn-stop').disabled = !s.running;
 
       renderVerify(s.launches[0]);
+      renderWallet(s);
       $('st-launch').textContent = `${s.stats.seen} / ${s.stats.passed} / ${s.stats.bought}`;
       $('st-open').textContent = s.positions.length;
       $('st-today').textContent = usd(s.pnl.todayUsd); $('st-today').className = 'v mono ' + cls(s.pnl.todayUsd);
@@ -407,7 +424,31 @@
         render();
       } catch (e) { $('bubble').textContent = 'I lost contact with my server. Is the bot still running?'; }
     }
-    Object.assign(window, { api, act, start, kill, closeCoin, saveSettings });
+    async function saveWallet() {
+      const key = $('w-key').value.trim();
+      if (!key) return toast('Paste your wallet private key first.', true);
+      try { const r = await api('/api/wallet', { key }); $('w-key').value = ''; toast('Wallet connected: ' + r.wallet.slice(0, 4) + '…' + r.wallet.slice(-4)); refresh(); }
+      catch (e) { toast(e.message, true); }
+    }
+    function removeWallet() {
+      if (!confirm('Remove the wallet from the robot? It switches to test mode. Your coins and SOL stay in the wallet.')) return;
+      act('/api/wallet/remove', null, 'Wallet removed');
+    }
+    function copyAddr() {
+      navigator.clipboard.writeText(S.wallet).then(() => toast('Address copied'), () => toast('Could not copy. Select the address and copy it.', true));
+    }
+    function renderWallet(s) {
+      if (s.wallet) {
+        $('w-status').innerHTML = `<span class="up">Connected</span> &middot; <a href="https://solscan.io/account/${esc(s.wallet)}" target="_blank" rel="noopener">${esc(s.wallet.slice(0, 4))}…${esc(s.wallet.slice(-4))}</a> &middot; <b class="mono">${s.walletSol == null ? '…' : s.walletSol.toFixed(4)} SOL</b>` +
+          (s.solUsd && s.walletSol != null ? ` <span class="muted">(about ${usd(s.walletSol * s.solUsd)})</span>` : '') +
+          (s.walletSource === 'env' ? ' <span class="muted">&middot; set in the server file</span>' : '');
+        $('w-full').textContent = s.wallet; $('w-addr').style.display = 'block'; $('w-remove').style.display = '';
+      } else {
+        $('w-status').textContent = 'No wallet connected: the robot can only run in test mode.';
+        $('w-addr').style.display = 'none'; $('w-remove').style.display = 'none';
+      }
+    }
+    Object.assign(window, { api, act, start, kill, closeCoin, saveSettings, saveWallet, removeWallet, copyAddr });
     refresh();
     setInterval(refresh, 1500);
   }

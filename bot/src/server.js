@@ -20,18 +20,22 @@ if (PASSWORD.length < 10) {
   process.exit(1);
 }
 
-let keypair = null;
-const rawKey = (process.env.WALLET_PRIVATE_KEY || '').trim();
-if (rawKey) {
-  try {
-    keypair = Keypair.fromSecretKey(rawKey.startsWith('[') ? Uint8Array.from(JSON.parse(rawKey)) : bs58.decode(rawKey));
-  } catch (e) {
-    console.error('WALLET_PRIVATE_KEY in bot/.env is not a valid Solana private key.');
-    process.exit(1);
-  }
-} else {
-  console.log('No WALLET_PRIVATE_KEY set: the bot runs in test mode only.');
+// The wallet key comes from the panel (saved in data/wallet.key) or from WALLET_PRIVATE_KEY in .env.
+const WALLET_FILE = path.join(__dirname, '..', 'data', 'wallet.key');
+function parseKey(raw) {
+  raw = String(raw || '').trim();
+  const kp = Keypair.fromSecretKey(raw.startsWith('[') ? Uint8Array.from(JSON.parse(raw)) : bs58.decode(raw));
+  return kp;
 }
+let keypair = null, walletSource = null;
+try {
+  if (fs.existsSync(WALLET_FILE)) { keypair = parseKey(fs.readFileSync(WALLET_FILE, 'utf8')); walletSource = 'panel'; }
+} catch (e) { console.error('The saved wallet key in data/wallet.key is not valid; ignoring it.'); }
+if (!keypair && (process.env.WALLET_PRIVATE_KEY || '').trim()) {
+  try { keypair = parseKey(process.env.WALLET_PRIVATE_KEY); walletSource = 'env'; }
+  catch (e) { console.error('WALLET_PRIVATE_KEY in bot/.env is not a valid Solana private key.'); process.exit(1); }
+}
+if (!keypair) console.log('No wallet connected yet: the bot runs in test mode until you add one in the panel.');
 
 let proxyAgent = null;
 if (process.env.HTTPS_PROXY) {
@@ -40,6 +44,7 @@ if (process.env.HTTPS_PROXY) {
 }
 
 const bot = new Bot({ rpcUrl: RPC, keypair, proxyAgent });
+bot.walletSource = walletSource;
 bot.run();
 
 // ---------- auth ----------
@@ -121,6 +126,22 @@ const server = http.createServer(async (req, res) => {
         case '/api/stop': bot.stop(); return send(res, 200, { ok: true });
         case '/api/kill': await bot.kill(); return send(res, 200, { ok: true });
         case '/api/close': await bot.closeOne(String(body.mint)); return send(res, 200, { ok: true });
+        case '/api/wallet': {
+          let kp;
+          try { kp = parseKey(body.key); } catch (e) { throw new Error('That is not a valid Solana private key. In Phantom: Settings > Manage Accounts > your account > Show Private Key.'); }
+          bot.setWallet(kp);
+          fs.mkdirSync(path.dirname(WALLET_FILE), { recursive: true });
+          fs.writeFileSync(WALLET_FILE, String(body.key).trim(), { mode: 0o600 });
+          bot.walletSource = 'panel';
+          return send(res, 200, { ok: true, wallet: bot.wallet });
+        }
+        case '/api/wallet/remove': {
+          if (bot.walletSource === 'env') throw new Error('This wallet is set in the server file bot/.env (WALLET_PRIVATE_KEY). Remove it there.');
+          bot.setWallet(null);
+          if (fs.existsSync(WALLET_FILE)) fs.unlinkSync(WALLET_FILE);
+          bot.walletSource = null;
+          return send(res, 200, { ok: true });
+        }
       }
     }
     send(res, 404, { error: 'Not found' });

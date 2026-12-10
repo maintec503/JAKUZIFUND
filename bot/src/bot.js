@@ -189,35 +189,45 @@ class Bot {
     if (this.creators.size > 20000) this.creators.clear();
 
     if (!this.running) return;
-    const entry = { t: now, mint: m.mint, name: m.name, symbol: m.symbol, ok: false, reason: '' };
-    const fail = reason => { entry.reason = reason; this.addLaunch(entry); };
-
     const s = this.settings, c = s.checks;
+    const entry = { t: now, mint: m.mint, name: m.name, symbol: m.symbol, ok: false, bought: false, reason: '', checks: [] };
+    const check = (label, ok, detail) => entry.checks.push({ label, ok, detail });
+
+    // Every quick check runs, so the robot can show each light.
     const devPct = (Number(m.initialBuy) || 0) / SUPPLY * 100;
-    if (devPct > c.maxDevBuyPct) return fail(`creator bought ${devPct.toFixed(1)}% (limit ${c.maxDevBuyPct}%)`);
-    if (times.length > c.maxCreatorLaunches) return fail(`creator launched ${times.length} coins in 24h`);
-    if (c.skipMayhem && m.is_mayhem_mode) return fail('Mayhem Mode coin');
+    check('Creator bag', devPct <= c.maxDevBuyPct, `creator bought ${devPct.toFixed(1)}% (limit ${c.maxDevBuyPct}%)`);
+    check('Not a serial launcher', times.length <= c.maxCreatorLaunches, `creator launched ${times.length} coin${times.length > 1 ? 's' : ''} in 24h (limit ${c.maxCreatorLaunches})`);
+    if (c.skipMayhem) check('Not Mayhem Mode', !m.is_mayhem_mode, m.is_mayhem_mode ? 'Mayhem Mode coin' : 'normal coin');
     const words = c.blockedWords.split(',').map(w => w.trim().toLowerCase()).filter(Boolean);
-    const text = `${m.name} ${m.symbol}`.toLowerCase();
-    const bad = words.find(w => text.includes(w));
-    if (bad) return fail(`blocked word "${bad}"`);
-    if (this.openCount() >= s.maxOpen) return fail(`already holding ${s.maxOpen} coins`);
+    const bad = words.find(w => `${m.name} ${m.symbol}`.toLowerCase().includes(w));
+    if (words.length) check('No blocked words', !bad, bad ? `contains "${bad}"` : 'name is clean');
+    check('Mint & freeze off', true, 'always switched off on pump.fun');
+
+    const firstFail = entry.checks.find(x => !x.ok);
+    if (c.requireSocials) {
+      if (firstFail) check('Has website / X / Telegram', null, 'not checked');
+      else {
+        const socials = await this.socials(m.uri);
+        check('Has website / X / Telegram', !!socials, socials ? socials.join(', ') : 'no links found');
+      }
+    }
+    const failed = entry.checks.find(x => x.ok === false);
+    if (failed) { entry.reason = failed.detail; return this.addLaunch(entry); }
+
+    // The coin passed. Now the bot's own limits.
+    this.stats.passed++;
+    entry.ok = true;
+    if (this.openCount() >= s.maxOpen) { entry.reason = `passed, but already holding ${s.maxOpen} coins`; return this.addLaunch(entry); }
     if (s.dailyLossLimitUsd > 0 && this.lossToday() >= s.dailyLossLimitUsd) {
       this.running = false;
       this.note("Today's loss limit reached: bot stopped buying", 'warn');
-      return fail('daily loss limit reached');
+      entry.reason = "passed, but today's loss limit is reached";
+      return this.addLaunch(entry);
     }
-    if (c.requireSocials) {
-      const socials = await this.socials(m.uri);
-      if (!socials) return fail('no website, X or Telegram link');
-      entry.socials = socials;
-    }
-    if (this.openCount() >= s.maxOpen) return fail(`already holding ${s.maxOpen} coins`);
-    entry.ok = true;
-    entry.reason = 'passed all checks';
+    entry.reason = 'passed all checks: buying';
     this.addLaunch(entry);
-    this.stats.passed++;
-    await this.buy(m);
+    entry.bought = await this.buy(m);
+    entry.reason = entry.bought ? 'passed all checks: BOUGHT' : 'passed, but the buy failed';
   }
 
   async socials(uri) {
@@ -276,6 +286,7 @@ class Bot {
       this.stats.bought++;
       this.note(`${pos.test ? '[TEST] ' : ''}Bought ${m.symbol} (${m.name}) for ${pos.costSol.toFixed(4)} SOL ($${pos.costUsd.toFixed(2)})`, 'trade');
       this.save();
+      return true;
     } catch (e) {
       // A live buy can land even when confirming it timed out: keep the coin if tokens arrived.
       const tokens = pos.test ? 0 : await this.chain.tokenBalance(this.wallet, m.mint).catch(() => 0);
@@ -289,10 +300,11 @@ class Bot {
         this.stats.bought++;
         this.note(`Bought ${m.symbol} (confirmation was slow: ${e.message})`, 'trade');
         this.save();
-        return;
+        return true;
       }
       this.positions = this.positions.filter(p => p !== pos);
       this.note(`Buy of ${m.symbol} failed: ${e.message}`, 'error');
+      return false;
     }
   }
 

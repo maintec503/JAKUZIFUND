@@ -109,7 +109,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'GET' && url.pathname === '/') {
-      const html = fs.readFileSync(path.join(PUBLIC, 'home.html'), 'utf8').replace('__PUMP_URL__', '/pump').replace('__MODE__', 'server');
+      const html = fs.readFileSync(path.join(PUBLIC, 'home.html'), 'utf8').replaceAll('__PUMP_URL__', '/pump').replace('__MODE__', 'server');
       return send(res, 200, html, 'text/html; charset=utf-8');
     }
     if (req.method === 'GET' && url.pathname === '/pump') return page(res, 'app.html');

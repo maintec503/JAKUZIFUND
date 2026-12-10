@@ -77,6 +77,9 @@ tunnel. Don't expose the panel directly to the internet.
    checks off the robot tries to buy every new coin, and pump.fun can launch many a minute.
    Each coin also costs a little SOL in fees and a token account (about 0.002 SOL).
    Optionally switch on **Only buy coins that pass these checks**.
+   The robot always skips coins that are not priced in SOL the normal way (their price curve on
+   Solana holds no real SOL). It cannot value those, so it could not set take profit or stop loss.
+   It reads every coin's price from Solana itself, not from the launch feed, which can be wrong.
 3. Untick Test mode and save to trade for real, then press **Start hunting**.
 4. **Stop buying** stops new buys. Coins you already hold still sell at your targets.
 5. **KILL SWITCH** stops buying and sells every open coin right now at its current price, which can

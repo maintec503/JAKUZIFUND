@@ -214,6 +214,11 @@ class Bot {
     const entry = { t: now, mint: m.mint, name: m.name, symbol: m.symbol, ok: false, bought: false, reason: '', checks: [] };
     const check = (label, ok, detail) => entry.checks.push({ label, ok, detail });
 
+    // Always: read the coin's real price curve on Solana (the launch message can be wrong)
+    // and skip coins that are not priced in SOL the normal way, since the robot cannot value them.
+    m.curve = await this.chain.curve(m.bondingCurveKey);
+    check('Priced in SOL', Chain.pricedInSol(m.curve), !m.curve ? 'could not read its price on Solana yet'
+      : Chain.pricedInSol(m.curve) ? 'normal pump.fun SOL curve' : 'not priced in SOL the normal way: the robot cannot value it');
     if (c.on) await this.runChecks(m, entry, times, check);
     const failed = entry.checks.find(x => x.ok === false);
     if (failed) { entry.reason = failed.detail; return this.addLaunch(entry); }
@@ -287,12 +292,11 @@ class Bot {
     this.positions.push(pos);
     try {
       if (s.testMode) {
-        // The launch message carries the coin's price at launch; use it, else read Solana.
-        let r = m.vSolInBondingCurve > 0 && m.vTokensInBondingCurve > 0
-          ? { sol: Number(m.vSolInBondingCurve), tok: Number(m.vTokensInBondingCurve), phase: 'curve' } : null;
+        // Price the pretend buy from the coin's real curve on Solana, read just before.
+        let r = m.curve && !m.curve.complete ? { ...m.curve, phase: 'curve' } : null;
         if (!r) [r] = [...(await this.chain.reserves([pos])).values()];
         if (!r) throw new Error('could not read the coin price');
-        pos.tokens = Chain.simBuy(r, buySol);
+        pos.tokens = Math.min(Chain.simBuy(r, buySol), r.realTok ?? Infinity);
         pos.costSol = buySol;
       } else {
         // Keep a little SOL back for fees and the token account each new coin needs.

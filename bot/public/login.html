@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>JakuziCrypto - Sign in</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px;
+      background: #05060A radial-gradient(circle at 15% 10%, rgba(139,92,246,.16), transparent 40%); color: #E5E7EB;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    form { width: 100%; max-width: 360px; background: rgba(13,15,24,.92); border: 1px solid rgba(255,255,255,.08); border-radius: 18px; padding: 28px; }
+    h1 { margin: 0 0 4px; font-size: 20px; color: #fff; letter-spacing: -.02em; }
+    h1 span { color: #22D3EE; }
+    p { margin: 0 0 20px; font-size: 13px; color: #94A3B8; }
+    input { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.12); background: #020617; color: #fff; font-size: 15px; outline: none; margin-bottom: 14px; }
+    input:focus { border-color: #8B5CF6; }
+    button { width: 100%; padding: 12px; border: 0; border-radius: 12px; background: #8B5CF6; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
+    #err { min-height: 18px; margin-top: 12px; font-size: 13px; color: #FB7185; }
+  </style>
+</head>
+<body>
+  <form id="f">
+    <h1>JAKUZI<span>CRYPTO</span></h1>
+    <p>Private control panel. Enter your password.</p>
+    <input type="password" id="pw" placeholder="Password" autocomplete="current-password" autofocus required>
+    <button type="submit">Sign in</button>
+    <div id="err"></div>
+  </form>
+  <script>
+    document.getElementById('f').addEventListener('submit', async e => {
+      e.preventDefault();
+      const r = await fetch('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: document.getElementById('pw').value }) });
+      if (r.ok) location.href = '/';
+      else document.getElementById('err').textContent = (await r.json()).error || 'Sign in failed';
+    });
+  </script>
+</body>
+</html>

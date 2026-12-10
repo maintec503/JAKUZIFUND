@@ -20,7 +20,26 @@ how much to risk per coin and when to close, see every coin it bought, sell one 
 - **20x note:** on the pump.fun curve a coin can rise at most about 15x from launch before it
   graduates to PumpSwap. A 20x target therefore only hits on coins that graduate and keep rising.
 
-## Setup (Windows or Mac)
+## Run it on a Vultr server (works from your phone)
+
+You need a Vultr server running **Ubuntu** (22.04 or 24.04). The smallest plan is enough.
+
+1. In the Vultr dashboard open your server and press **View Console** (or connect with an SSH app
+   such as Termius on your phone, using the root password shown in Vultr).
+2. Log in as `root`, then paste this one line and press Enter:
+   ```
+   curl -fsSL https://raw.githubusercontent.com/maintec503/JAKUZIFUND/main/bot/install.sh | bash
+   ```
+3. It asks for a **panel password** (12+ characters; press Enter to have one made for you) and
+   optionally your own domain name (press Enter to use a free address).
+4. At the end it prints your robot's address, like `https://203-0-113-5.sslip.io`. Open it on your
+   iPhone, sign in, and use the **Wallet** box to paste your wallet's private key.
+
+The robot runs 24/7 and restarts by itself. Run the same line again any time to update it; your
+settings, trades and wallet are kept. If the address doesn't open, make sure the server's Vultr
+firewall allows ports 80 and 443.
+
+## Setup on your own computer (Windows or Mac)
 
 1. Install **Node.js 20 or newer** from https://nodejs.org (the "LTS" button).
 2. Download this repository: on GitHub press **Code → Download ZIP**, then unzip it.

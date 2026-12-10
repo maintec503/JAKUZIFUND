@@ -103,6 +103,17 @@ class Bot {
     this.note('Settings saved' + (next.testMode ? ' (test mode)' : ' (LIVE mode)'));
   }
 
+  // Connect, replace or remove the trading wallet while running.
+  setWallet(kp) {
+    if (this.positions.some(p => !p.test)) throw new Error('Sell your live coins before changing the wallet.');
+    this.keypair = kp || null;
+    this.wallet = kp ? kp.publicKey.toBase58() : null;
+    this.walletSol = null;
+    if (!kp && !this.settings.testMode) { this.settings.testMode = true; this.running = false; this.save(); }
+    this.refreshWallet();
+    this.note(kp ? `Wallet connected: ${this.wallet}` : 'Wallet removed: test mode only');
+  }
+
   start() {
     if (this.solUsd == null) throw new Error('Waiting for the SOL price. Try again in a few seconds.');
     if (this.lossToday() >= this.settings.dailyLossLimitUsd && this.settings.dailyLossLimitUsd > 0) throw new Error("Today's loss limit is reached. Raise it in settings to keep buying.");
@@ -396,7 +407,7 @@ class Bot {
     const mine = this.history.filter(h => h.test === mode);
     const sum = arr => arr.reduce((s, h) => s + h.pnlUsd, 0);
     return {
-      running: this.running, feedStatus: this.feedStatus, wallet: this.wallet, walletSol: this.walletSol, solUsd: this.solUsd,
+      running: this.running, feedStatus: this.feedStatus, wallet: this.wallet, walletSol: this.walletSol, solUsd: this.solUsd, walletSource: this.walletSource || null,
       settings: this.settings, stats: this.stats,
       pnl: { todayUsd: sum(mine.filter(h => h.soldAt >= start.getTime())), totalUsd: sum(mine), trades: mine.length, wins: mine.filter(h => h.pnlSol > 0).length },
       positions: this.positions.map(({ reserves, ...p }) => ({ ...p, valueUsd: p.tokens * p.price * (this.solUsd || 0) })),

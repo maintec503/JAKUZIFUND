@@ -33,6 +33,7 @@
   </form>
   <script id="locked" type="application/json">__PAYLOAD__</script>
   <script>
+  (() => { // kept private so nothing clashes with the unlocked page's own code
     const data = JSON.parse(document.getElementById('locked').textContent);
     const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
     const b64 = u => btoa(String.fromCharCode(...new Uint8Array(u)));
@@ -66,6 +67,7 @@
         btn.disabled = false; btn.textContent = 'Unlock';
       }
     });
+  })();
   </script>
 </body>
 </html>

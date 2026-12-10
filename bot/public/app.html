@@ -223,7 +223,7 @@
       </div>
       <div class="card">
         <h2>Safety checks (optional)</h2>
-        <label class="check" style="border-color:rgba(34,211,238,.35)"><input type="checkbox" id="c-on"><span><b>Only buy coins that pass these checks</b><small>Off: the robot buys every new coin. On: only coins with all green lights. No check can prove a coin is safe.</small></span></label>
+        <label class="check" style="border-color:rgba(34,211,238,.35)"><input type="checkbox" id="c-on"><span><b>Only buy coins that pass these checks</b><small>Off: the robot buys every new coin it can price in SOL. On: only coins with all green lights. No check can prove a coin is safe.</small></span></label>
         <div id="checkfields">
         <label class="f" style="margin-bottom:10px">Max % the creator bought at launch<small>Big creator bags are often dumped on buyers</small><input type="number" id="c-maxDevBuyPct" min="0" max="100" step="0.5" inputmode="decimal"></label>
         <label class="f" style="margin-bottom:10px">Max coins one creator launched in 24h<small>Skips serial launchers who rug again and again</small><input type="number" id="c-maxCreatorLaunches" min="1" step="1" inputmode="decimal"></label>
@@ -265,7 +265,7 @@
     const ago = t => { const s = Math.max(0, Math.floor((Date.now() - t) / 1000)); return s < 60 ? s + 's' : s < 3600 ? Math.floor(s / 60) + 'm' : Math.floor(s / 3600) + 'h ' + Math.floor(s % 3600 / 60) + 'm'; };
     const time = t => new Date(t).toLocaleTimeString();
     const coinLink = p => `<a href="https://pump.fun/coin/${esc(p.mint)}" target="_blank" rel="noopener">${esc(p.symbol)}</a>${p.test ? '<span class="tag">TEST</span>' : ''}<div class="muted" style="font-size:11px">${esc(p.name).slice(0, 26)}</div>`;
-    const CHECK_NAMES = ['Creator bag', 'Not a serial launcher', 'Not Mayhem Mode', 'Mint & freeze off', 'Has website / X / Telegram'];
+    const CHECK_NAMES = ['Priced in SOL', 'Creator bag', 'Not a serial launcher', 'Not Mayhem Mode', 'Mint & freeze off', 'Has website / X / Telegram'];
 
     function toast(msg, bad) {
       const t = $('toast'); t.textContent = msg; t.style.display = 'block'; t.style.borderColor = bad ? 'rgba(244,63,94,.6)' : 'rgba(52,211,153,.5)';
@@ -353,12 +353,12 @@
         $('v-sym').textContent = 'Waiting…'; $('v-time').textContent = '';
         $('v-name').textContent = S.running ? 'Waiting for the next pump.fun launch.' : 'Press Start and the robot checks every new coin the moment it launches.';
         $('v-checks').innerHTML = S.settings.checks.on ? CHECK_NAMES.map(n => `<li><span class="light">&middot;</span><span><b>${n}</b><small>waiting</small></span></li>`).join('')
-          : '<li><span class="light">&middot;</span><span><b>Checks are off</b><small>The robot buys every new coin, up to your limits.</small></span></li>';
+          : '<li><span class="light">&middot;</span><span><b>Checks are off</b><small>The robot buys every new coin it can price in SOL, up to your limits.</small></span></li>';
         $('v-result').innerHTML = ''; return;
       }
       $('v-sym').textContent = '$' + l.symbol; $('v-time').textContent = time(l.t);
       $('v-name').innerHTML = `${esc(l.name)} &middot; <a href="https://pump.fun/coin/${esc(l.mint)}" target="_blank" rel="noopener">view on pump.fun</a>`;
-      $('v-checks').innerHTML = !(l.checks || []).length ? '<li><span class="light ok">&#10003;</span><span><b>New coin</b><small>Checks are off: the robot buys every new coin, up to your limits.</small></span></li>' : l.checks.map(c => `<li><span class="light ${c.ok === true ? 'ok' : c.ok === false ? 'no' : ''}">${c.ok === true ? '&#10003;' : c.ok === false ? '&#10007;' : '&middot;'}</span><span><b>${esc(c.label)}</b><small>${esc(c.detail)}</small></span></li>`).join('');
+      $('v-checks').innerHTML = !(l.checks || []).length ? '<li><span class="light ok">&#10003;</span><span><b>New coin</b><small>Checks are off: the robot buys every new coin it can price in SOL, up to your limits.</small></span></li>' : l.checks.map(c => `<li><span class="light ${c.ok === true ? 'ok' : c.ok === false ? 'no' : ''}">${c.ok === true ? '&#10003;' : c.ok === false ? '&#10007;' : '&middot;'}</span><span><b>${esc(c.label)}</b><small>${esc(c.detail)}</small></span></li>`).join('');
       $('v-result').innerHTML = l.bought ? '<span class="stamp bought">BOUGHT</span>'
         : !l.ok ? `<span class="stamp skip">SKIPPED</span> <span class="muted">${esc(l.reason)}</span>`
         : /not bought|failed/.test(l.reason) ? `<span class="stamp hold">NOT BOUGHT</span> <span class="muted">${esc(l.reason.replace('not bought: ', ''))}</span>`

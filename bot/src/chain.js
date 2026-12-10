@@ -9,6 +9,7 @@ const TRADE_URL = 'https://pumpportal.fun/api/trade-local';
 // Fees used only to estimate fills in test mode.
 const CURVE_FEE = 0.0125;
 const PUMPSWAP_FEE = 0.003;
+const START_VIRTUAL_SOL = 30; // every normal pump.fun curve starts with 30 virtual SOL
 
 class Chain {
   constructor(rpcUrl) {
@@ -44,10 +45,30 @@ class Chain {
   static parseCurve(b) {
     if (!b || b.length < 49) return null; // not created or not readable yet
     return {
-      tok: Number(b.readBigUInt64LE(8)) / 1e6,
-      sol: Number(b.readBigUInt64LE(16)) / 1e9,
+      tok: Number(b.readBigUInt64LE(8)) / 1e6, // virtual token reserves
+      sol: Number(b.readBigUInt64LE(16)) / 1e9, // virtual SOL reserves
+      realTok: Number(b.readBigUInt64LE(24)) / 1e6,
+      realSol: Number(b.readBigUInt64LE(32)) / 1e9,
       complete: b[48] === 1
     };
+  }
+
+  // A normal pump.fun coin trades against SOL, and its curve always holds exactly 30 virtual SOL
+  // more than the real SOL in it. Some coins break this (their curve holds no real SOL at all):
+  // they are not priced in SOL the normal way, so the robot cannot value or trade them safely.
+  static pricedInSol(r) {
+    return !!r && Math.abs(r.sol - r.realSol - START_VIRTUAL_SOL) < 0.001;
+  }
+
+  // Reads a coin's curve, retrying briefly: a brand-new coin can take a moment to show up.
+  async curve(key, tries = 6) {
+    for (let i = 0; i < tries; i++) {
+      const [b] = await this.accounts([key]).catch(() => [null]);
+      const r = Chain.parseCurve(b);
+      if (r) return r;
+      await new Promise(res => setTimeout(res, 250));
+    }
+    return null;
   }
 
   async poolFor(mint) {

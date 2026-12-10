@@ -48,6 +48,20 @@ The bot runs only while that terminal window stays open and the computer is awak
 around the clock, put it on a small always-on server (a VPS) and open the panel through an SSH
 tunnel. Don't expose the panel directly to the internet.
 
+## Home page: two sides
+
+After you sign in, the home page has two sections:
+
+- **pump.fun**: the bot's control panel (also at http://localhost:3000/pump).
+- **MT5**: type your MT5 login number and your broker's server name, press **Open MT5**, then
+  enter your password inside the MetaTrader window. That window is MetaQuotes' official web
+  terminal, so JakuziCrypto never sees your password. Open the **Trade** tab at the bottom for
+  your running trades. It works only if your broker allows MetaQuotes' web terminal; if your
+  server isn't found, use your broker's own web terminal.
+
+The locked online page (`index.html`, opened with your page password) has the same home page.
+Its MT5 side works from anywhere; its pump.fun button opens the bot on the computer running it.
+
 ## Using it
 
 1. Start in **Test mode** (on by default). It uses real launches and real prices, but buys and

@@ -108,7 +108,11 @@ const server = http.createServer(async (req, res) => {
       return send(res, 401, { error: 'Not signed in' });
     }
 
-    if (req.method === 'GET' && url.pathname === '/') return page(res, 'app.html');
+    if (req.method === 'GET' && url.pathname === '/') {
+      const html = fs.readFileSync(path.join(PUBLIC, 'home.html'), 'utf8').replace('__PUMP_URL__', '/pump').replace('__MODE__', 'server');
+      return send(res, 200, html, 'text/html; charset=utf-8');
+    }
+    if (req.method === 'GET' && url.pathname === '/pump') return page(res, 'app.html');
     if (req.method === 'GET' && url.pathname === '/api/state') return send(res, 200, bot.snapshot());
     if (req.method === 'POST') {
       const body = await readJson(req);

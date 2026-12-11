@@ -71,13 +71,17 @@ class Chain {
     return null;
   }
 
-  async poolFor(mint) {
-    if (this.pools.has(mint)) return this.pools.get(mint);
+  // The PumpSwap pool pump.fun itself creates when a coin graduates (priced in SOL).
+  static poolAddress(mint) {
     const m = new PublicKey(mint);
     const [auth] = PublicKey.findProgramAddressSync([Buffer.from('pool-authority'), m.toBuffer()], PUMP);
-    const [pool] = PublicKey.findProgramAddressSync(
-      [Buffer.from('pool'), Buffer.alloc(2), auth.toBuffer(), m.toBuffer(), WSOL.toBuffer()], PUMPSWAP);
-    const [data] = await this.accounts([pool.toBase58()]);
+    return PublicKey.findProgramAddressSync(
+      [Buffer.from('pool'), Buffer.alloc(2), auth.toBuffer(), m.toBuffer(), WSOL.toBuffer()], PUMPSWAP)[0].toBase58();
+  }
+
+  async poolFor(mint) {
+    if (this.pools.has(mint)) return this.pools.get(mint);
+    const [data] = await this.accounts([Chain.poolAddress(mint)]);
     if (!data) return null;
     const info = {
       baseAcc: new PublicKey(data.subarray(139, 171)).toBase58(),

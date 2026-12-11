@@ -124,6 +124,7 @@ const server = http.createServer(async (req, res) => {
         case '/api/settings': bot.updateSettings(body); return send(res, 200, { ok: true });
         case '/api/start': bot.start(); return send(res, 200, { ok: true });
         case '/api/stop': bot.stop(); return send(res, 200, { ok: true });
+        case '/api/trending': bot.startTrending(); return send(res, 200, { ok: true });
         case '/api/kill': await bot.kill(); return send(res, 200, { ok: true });
         case '/api/close': await bot.closeOne(String(body.mint)); return send(res, 200, { ok: true });
         case '/api/wallet': {

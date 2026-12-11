@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const WebSocket = require('ws');
 const { Chain } = require('./chain');
+const Trending = require('./trending');
 
 const FEED_URL = 'wss://pumpportal.fun/api/data';
 const DATA_FILE = path.join(__dirname, '..', 'data', 'state.json');
@@ -26,7 +27,21 @@ const DEFAULT_SETTINGS = {
     maxCreatorLaunches: 1,
     skipMayhem: true,
     blockedWords: ''
+  },
+  trending: { // rules for the "Buy trending coins" button
+    perClick: 3,
+    minLiquidityUsd: 20000,
+    minAgeMinutes: 30,
+    minTraders1h: 150,
+    maxRise1hPct: 300,
+    maxTop10Pct: 30,
+    maxInsiderPct: 20,
+    requireSocials: true
   }
+};
+const TRENDING_LIMITS = {
+  perClick: [1, 20], minLiquidityUsd: [0, 1e9], minAgeMinutes: [0, 1e6], minTraders1h: [0, 1e6],
+  maxRise1hPct: [0, 1e6], maxTop10Pct: [1, 100], maxInsiderPct: [0, 100]
 };
 
 const LIMITS = {
@@ -53,6 +68,7 @@ class Bot {
     this.solUsd = null;
     this.walletSol = null;
     this.feedStatus = 'connecting';
+    this.trending = { status: 'idle', items: [] }; // the last "Buy trending coins" research
     this.load();
     if (!this.keypair) this.settings.testMode = true;
   }
@@ -61,7 +77,8 @@ class Bot {
   load() {
     try {
       const s = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
-      this.settings = { ...this.settings, ...s.settings, checks: { ...this.settings.checks, ...(s.settings || {}).checks } };
+      this.settings = { ...this.settings, ...s.settings, checks: { ...this.settings.checks, ...(s.settings || {}).checks },
+        trending: { ...this.settings.trending, ...(s.settings || {}).trending } };
       this.positions = (s.positions || []).filter(p => p.status !== 'buying').map(p => ({ ...p, status: 'open' }));
       this.history = s.history || [];
     } catch (e) { /* first run */ }
@@ -98,6 +115,9 @@ class Bot {
     if ('requireSocials' in c) next.checks.requireSocials = !!c.requireSocials;
     if ('skipMayhem' in c) next.checks.skipMayhem = !!c.skipMayhem;
     if ('blockedWords' in c) next.checks.blockedWords = String(c.blockedWords).slice(0, 1000);
+    const tr = input.trending || {};
+    for (const k of Object.keys(TRENDING_LIMITS)) if (k in tr) next.trending[k] = clamp(tr[k], TRENDING_LIMITS[k], next.trending[k]);
+    if ('requireSocials' in tr) next.trending.requireSocials = !!tr.requireSocials;
     this.settings = next;
     this.save();
     this.note('Settings saved' + (next.testMode ? ' (test mode)' : ' (LIVE mode)'));
@@ -126,6 +146,7 @@ class Bot {
   }
   async kill() {
     this.running = false;
+    if (this.trending.status === 'scanning') this.trending.aborted = true;
     this.positions.forEach(p => { if (p.status === 'stuck') p.status = 'open'; });
     const open = this.positions.filter(p => p.status === 'open');
     this.note(`KILL SWITCH: stopped buying and selling all ${open.length} open coin(s) now`, 'warn');
@@ -285,7 +306,7 @@ class Bot {
     const s = this.settings;
     const buySol = +(s.buyUsd / this.solUsd).toFixed(6);
     const pos = {
-      mint: m.mint, name: m.name, symbol: m.symbol, curveKey: m.bondingCurveKey, phase: 'curve',
+      mint: m.mint, name: m.name, symbol: m.symbol, curveKey: m.bondingCurveKey, phase: m.phase || 'curve', source: m.source || 'launch',
       status: 'buying', test: s.testMode, boughtAt: Date.now(), costSol: 0, costUsd: 0, tokens: 0,
       entryPrice: 0, price: 0, x: 1, peakX: 1, sellTries: 0
     };
@@ -293,7 +314,7 @@ class Bot {
     try {
       if (s.testMode) {
         // Price the pretend buy from the coin's real curve on Solana, read just before.
-        let r = m.curve && !m.curve.complete ? { ...m.curve, phase: 'curve' } : null;
+        let r = pos.phase === 'curve' && m.curve && !m.curve.complete ? { ...m.curve, phase: 'curve' } : null;
         if (!r) [r] = [...(await this.chain.reserves([pos])).values()];
         if (!r) throw new Error('could not read the coin price');
         pos.tokens = Math.min(Chain.simBuy(r, buySol), r.realTok ?? Infinity);
@@ -304,7 +325,8 @@ class Bot {
         const before = await this.chain.solBalance(this.wallet);
         pos.buySig = await this.chain.trade(this.keypair, {
           action: 'buy', mint: m.mint, amount: buySol, denominatedInSol: 'true',
-          slippage: s.slippagePct, priorityFee: s.priorityFeeSol, pool: 'pump'
+          // Only on pump.fun: its bonding curve, or its own PumpSwap pool once a coin has graduated.
+          slippage: s.slippagePct, priorityFee: s.priorityFeeSol, pool: pos.phase === 'pumpswap' ? 'pump-amm' : 'pump'
         });
         let tokens = 0;
         for (let i = 0; i < 6 && !tokens; i++) {
@@ -321,7 +343,7 @@ class Bot {
       pos.price = pos.entryPrice;
       pos.status = 'open';
       this.stats.bought++;
-      this.note(`${pos.test ? '[TEST] ' : ''}Bought ${m.symbol} (${m.name}) for ${pos.costSol.toFixed(4)} SOL ($${pos.costUsd.toFixed(2)})`, 'trade');
+      this.note(`${pos.test ? '[TEST] ' : ''}Bought ${m.symbol} (${m.name})${pos.source === 'trending' ? ' [trending]' : ''} for ${pos.costSol.toFixed(4)} SOL ($${pos.costUsd.toFixed(2)})`, 'trade');
       this.save();
       return true;
     } catch (e) {
@@ -343,6 +365,107 @@ class Bot {
       this.note(`Buy of ${m.symbol} failed: ${e.message}`, 'error');
       return false;
     }
+  }
+
+  // ---------- "Buy trending coins" button ----------
+  startTrending() {
+    if (this.trending.status === 'scanning') throw new Error('Already researching trending coins. Wait for it to finish.');
+    if (this.solUsd == null) throw new Error('Waiting for the SOL price. Try again in a few seconds.');
+    const t = this.trending = { status: 'scanning', startedAt: Date.now(), message: 'Finding trending pump.fun coins…', items: [], bought: 0 };
+    this.note(`Researching trending pump.fun coins (${this.settings.testMode ? 'test' : 'LIVE'} mode)…`);
+    this.scanTrending(t)
+      .catch(e => { t.status = 'error'; t.message = 'Research stopped: ' + e.message; this.note(t.message, 'error'); })
+      .finally(() => { t.finishedAt = Date.now(); });
+  }
+
+  async scanTrending(t) {
+    const s = this.settings, rules = s.trending;
+    const list = await Trending.findTrending();
+    t.items = list.map(c => ({ mint: c.mint, symbol: c.symbol, name: c.name, phase: c.phase, mcapUsd: c.mcapUsd, change1h: c.change1h, checks: [], result: 'waiting', reason: '' }));
+    if (!list.length) { t.status = 'done'; t.message = 'No pump.fun coins are trending right now. Try again later.'; return this.note(t.message); }
+    for (const [i, c] of list.entries()) {
+      const item = t.items[i];
+      t.message = `Checking $${c.symbol} (${i + 1} of ${list.length})…`;
+      if (t.aborted) { item.result = 'not checked'; item.reason = 'kill switch pressed'; continue; }
+      if (t.bought >= rules.perClick) { item.result = 'not checked'; item.reason = `already bought ${rules.perClick} (your limit per click)`; continue; }
+      if (this.openCount() >= s.maxOpen) { item.result = 'not checked'; item.reason = `already holding ${s.maxOpen} coins (Max coins at once)`; continue; }
+      item.result = 'checking';
+      const passed = await this.checkTrending(c, item, list).catch(e => { item.checks.push({ label: 'Research', ok: false, detail: e.message }); return false; });
+      if (!passed) { item.result = 'skipped'; item.reason = (item.checks.find(x => x.ok === false) || {}).detail || 'failed a check'; continue; }
+      if (t.aborted) { item.result = 'not bought'; item.reason = 'kill switch pressed'; continue; }
+      if (this.positions.some(p => p.mint === c.mint)) { item.result = 'not bought'; item.reason = 'the robot already holds it'; continue; }
+      if (this.openCount() >= s.maxOpen) { item.result = 'not bought'; item.reason = `already holding ${s.maxOpen} coins (Max coins at once)`; continue; }
+      if (s.dailyLossLimitUsd > 0 && this.lossToday() >= s.dailyLossLimitUsd) { item.result = 'not bought'; item.reason = "today's loss limit is reached"; continue; }
+      item.result = 'buying';
+      const ok = await this.buy({ mint: c.mint, name: c.name, symbol: c.symbol, bondingCurveKey: Chain.curveFor(c.mint), phase: c.phase, curve: c.curve, source: 'trending' });
+      item.result = ok ? 'bought' : 'not bought';
+      item.reason = ok ? '' : 'buy failed (see activity log)';
+      if (ok) t.bought++;
+    }
+    const skipped = t.items.filter(x => x.result === 'skipped').length;
+    t.status = 'done';
+    t.message = t.aborted ? `Stopped by the kill switch after buying ${t.bought}.`
+      : `Done: bought ${t.bought} of ${list.length} trending pump.fun coins. ${skipped} did not pass the checks.`;
+    this.note(t.message, t.bought ? 'trade' : 'info');
+  }
+
+  // Runs every check on one trending coin, cheapest first; stops at the first failure.
+  async checkTrending(c, item, list) {
+    const rules = this.settings.trending;
+    const check = (label, ok, detail) => item.checks.push({ label, ok, detail });
+    const failed = () => item.checks.some(x => x.ok === false);
+    const later = labels => labels.forEach(l => check(l, null, 'not checked'));
+    const money = v => '$' + Math.round(v).toLocaleString('en-US');
+
+    const ownPool = c.phase === 'pumpswap' ? Chain.poolAddress(c.mint) : Chain.curveFor(c.mint);
+    check('Real pump.fun coin', ownPool === c.pool, ownPool === c.pool
+      ? (c.phase === 'pumpswap' ? "trades on pump.fun's own PumpSwap pool" : 'still on its pump.fun curve') : "this pool is not pump.fun's own");
+
+    let solInPool = null;
+    if (c.phase === 'curve') {
+      c.curve = await this.chain.curve(Chain.curveFor(c.mint), 2);
+      const ok = Chain.pricedInSol(c.curve) && !c.curve.complete;
+      check('Priced in SOL', ok, !c.curve ? 'could not read its price on Solana' : c.curve.complete ? 'just graduated to PumpSwap: try again in a minute'
+        : ok ? 'normal pump.fun SOL curve' : 'not priced in SOL the normal way');
+      if (ok) solInPool = c.curve.realSol;
+    } else {
+      const r = (await this.chain.reserves([{ mint: c.mint, phase: 'pumpswap' }]).catch(() => new Map())).get(c.mint);
+      check('Priced in SOL', !!r, r ? 'SOL pool on PumpSwap' : 'could not read its pool on Solana');
+      if (r) solInPool = r.sol;
+    }
+    if (solInPool != null) {
+      const liq = solInPool * 2 * this.solUsd; // both sides of the pool
+      check('Enough money in the pool', liq >= rules.minLiquidityUsd, `${money(liq)} in the pool (min ${money(rules.minLiquidityUsd)})`);
+    }
+    const ageMin = c.createdAt ? (Date.now() - c.createdAt) / 60000 : 0;
+    const age = ageMin < 60 ? `${Math.floor(ageMin)} min` : ageMin < 2880 ? `${Math.floor(ageMin / 60)} h` : `${Math.floor(ageMin / 1440)} days`;
+    check('Not brand new', ageMin >= rules.minAgeMinutes, `on this pool for ${age} (min ${rules.minAgeMinutes} min)`);
+    check('Many traders', c.traders1h >= rules.minTraders1h, `${c.traders1h} traders in the last hour (min ${rules.minTraders1h})`);
+    // Real coins trade both ways. Far more sellers = being dumped; almost no sellers = often bots pumping it.
+    const ratio = c.buyers1h / Math.max(1, c.sellers1h), flow = `${c.buyers1h} buyers vs ${c.sellers1h} sellers in the last hour`;
+    check('Healthy buying', ratio >= 0.9 && ratio <= 8, ratio < 0.9 ? `${flow}: more selling than buying` : ratio > 8 ? `${flow}: one-sided, looks like bots pumping it` : flow);
+    const pct = Math.round(c.change1h) || 0, move = `${pct > 0 ? '+' : ''}${pct}% in the last hour`;
+    check('Not pumped or crashing', c.change1h <= rules.maxRise1hPct && c.change1h >= -30,
+      c.change1h > rules.maxRise1hPct ? `${move}: already pumped (max +${rules.maxRise1hPct}%)` : c.change1h < -30 ? `${move}: falling hard` : move);
+    const same = x => x.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const bigger = list.find(o => o !== c && (same(o.symbol) === same(c.symbol) || (o.name && same(o.name) === same(c.name))) && (o.mcapUsd || 0) > (c.mcapUsd || 0));
+    check('Not a copycat', !bigger, bigger ? `a bigger coin also called $${bigger.symbol} is trending` : 'no bigger trending coin with this name');
+
+    const slow = [...(rules.requireSocials ? ['Has website / X / Telegram'] : []), 'Holders spread out', 'Insiders hold little', 'Not flagged by RugCheck'];
+    if (failed()) { later(slow); return false; }
+
+    if (rules.requireSocials) {
+      const links = await Trending.socialLinks(c.mint).catch(() => null);
+      check('Has website / X / Telegram', !!(links && links.length), links ? (links.join(', ') || 'no links found') : 'could not reach DexScreener');
+      if (failed()) { later(slow.slice(1)); return false; }
+    }
+    const rep = await Trending.safetyReport(c.mint).catch(() => null);
+    if (!rep) { ['Holders spread out', 'Insiders hold little', 'Not flagged by RugCheck'].forEach(l => check(l, false, 'could not get the RugCheck report')); return false; }
+    check('Holders spread out', rep.top10Pct <= rules.maxTop10Pct, `top 10 wallets hold ${rep.top10Pct.toFixed(1)}% (max ${rules.maxTop10Pct}%)${rep.holders ? `, ${rep.holders.toLocaleString('en-US')} holders` : ''}`);
+    check('Insiders hold little', rep.insiderPct <= rules.maxInsiderPct, `linked insider wallets hold ${rep.insiderPct.toFixed(1)}% (max ${rules.maxInsiderPct}%)`);
+    const flag = rep.rugged ? 'RugCheck marks it as rugged' : rep.danger.length ? 'danger: ' + rep.danger.join(', ') : rep.authorityOn ? 'mint or freeze authority is still on' : 'no danger flags';
+    check('Not flagged by RugCheck', !rep.rugged && !rep.danger.length && !rep.authorityOn, flag);
+    return !failed();
   }
 
   async trackPrices() {
@@ -389,7 +512,7 @@ class Bot {
       const h = {
         mint: p.mint, name: p.name, symbol: p.symbol, test: p.test, boughtAt: p.boughtAt, soldAt: Date.now(),
         costSol: p.costSol, proceedsSol, pnlSol, pnlUsd: pnlSol * (this.solUsd || 0), x: p.x, peakX: p.peakX,
-        reason, buySig: p.buySig, sellSig: p.sellSig
+        reason, buySig: p.buySig, sellSig: p.sellSig, source: p.source
       };
       this.history.unshift(h);
       this.positions = this.positions.filter(x => x !== p);
@@ -413,6 +536,7 @@ class Bot {
     return {
       running: this.running, feedStatus: this.feedStatus, wallet: this.wallet, walletSol: this.walletSol, solUsd: this.solUsd, walletSource: this.walletSource || null,
       settings: this.settings, stats: this.stats,
+      trending: { ...this.trending, aborted: undefined },
       pnl: { todayUsd: sum(mine.filter(h => h.soldAt >= start.getTime())), totalUsd: sum(mine), trades: mine.length, wins: mine.filter(h => h.pnlSol > 0).length },
       positions: this.positions.map(({ reserves, ...p }) => ({ ...p, valueUsd: p.tokens * p.price * (this.solUsd || 0) })),
       history: this.history.slice(0, 100), launches: this.launches.slice(0, 40), log: this.log.slice(0, 100)

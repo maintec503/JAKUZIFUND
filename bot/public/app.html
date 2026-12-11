@@ -30,7 +30,7 @@
     button { border: 0; border-radius: 12px; padding: 12px 16px; min-height: 44px; font-weight: 700; font-size: 14px; cursor: pointer; color: #fff; background: #334155; }
     button:disabled { opacity: .45; cursor: not-allowed; }
     button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
-    .b-green { background: #059669; } .b-violet { background: var(--violet); }
+    .b-green { background: #059669; } .b-violet { background: var(--violet); } .b-amber { background: #B45309; }
     .kill { background: #BE123C; width: 100%; font-size: 16px; padding: 14px; box-shadow: 0 0 0 3px rgba(244,63,94,.25); }
     .muted { color: var(--muted); } .up { color: var(--green); } .down { color: var(--red); }
     a { color: var(--cyan); text-decoration: none; }
@@ -52,7 +52,7 @@
     .mode-tag.test { background: rgba(251,191,36,.15); color: var(--amber); }
     .mode-tag.live { background: rgba(244,63,94,.18); color: #FDA4AF; }
     .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-    .controls .kill { grid-column: 1 / -1; }
+    .controls .kill, .controls .wide { grid-column: 1 / -1; }
 
     .verify-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
     .coin-sym { font-size: clamp(26px, 5vw, 36px); font-weight: 800; color: #fff; line-height: 1.05; }
@@ -81,6 +81,19 @@
     th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
     td { padding: 10px 8px; border-bottom: 1px solid rgba(255,255,255,.04); white-space: nowrap; }
     .tag { font-size: 10px; padding: 2px 6px; border-radius: 6px; background: rgba(251,191,36,.15); color: var(--amber); font-weight: 800; margin-left: 6px; }
+    .tag.trend { background: rgba(34,211,238,.15); color: var(--cyan); }
+    .tlist details { border-top: 1px solid var(--line); }
+    .tlist summary { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 2px 10px; align-items: center; padding: 11px 2px; cursor: pointer; list-style: none; }
+    .tlist summary::-webkit-details-marker { display: none; }
+    .tlist summary:focus-visible { outline: 2px solid var(--cyan); border-radius: 8px; }
+    .tlist .sym { font-weight: 800; color: #fff; }
+    .tlist .meta { font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .tlist .why { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+    .tlist .checks { margin: 0 0 12px; }
+    .res { font-size: 12px; font-weight: 800; padding: 4px 9px; border-radius: 8px; white-space: nowrap; letter-spacing: .03em; }
+    .res.bought { color: var(--green); background: rgba(52,211,153,.12); }
+    .res.skipped { color: #FDA4AF; background: rgba(244,63,94,.12); }
+    .res.other { color: var(--amber); background: rgba(251,191,36,.12); }
 
     label.f { display: block; font-size: 13px; color: #CBD5E1; font-weight: 600; }
     label.f small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
@@ -152,6 +165,7 @@
         <div class="controls">
           <button class="b-green" id="btn-start" onclick="start()">&#9654; Start hunting</button>
           <button id="btn-stop" onclick="act('/api/stop')">&#10074;&#10074; Stop buying</button>
+          <button class="b-amber wide" id="btn-trend" onclick="buyTrending()">&#9650; Buy trending coins</button>
           <button class="kill" onclick="kill()">&#9888; KILL SWITCH: sell everything now</button>
         </div>
       </div>
@@ -175,6 +189,13 @@
       <div class="card stat"><div class="k">Open coins</div><div class="v mono" id="st-open">0</div></div>
       <div class="card stat"><div class="k">Profit today</div><div class="v mono" id="st-today">$0.00</div></div>
       <div class="card stat"><div class="k">Profit all time</div><div class="v mono" id="st-total">$0.00</div></div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <div class="verify-head"><h2 style="margin:0">Trending coins</h2><span class="muted" id="t-time"></span></div>
+      <p class="muted" style="margin:8px 0 12px;font-size:14px">Press <b>Buy trending coins</b> and the robot looks up the pump.fun coins trending right now, checks each one and buys up to <b id="t-per">3</b> that pass every check, with your risk per coin. It checks that the coin trades on pump.fun's own pool, has money in the pool, real two-way trading, spread-out holders and few insiders (RugCheck), and a website, X or Telegram. Tap a coin to see its checks. Trending coins are often already up a lot and can fall fast.</p>
+      <div id="t-status" style="font-size:14px"></div>
+      <div class="tlist" id="t-list"></div>
     </div>
 
     <div class="card" style="margin-bottom:16px">
@@ -232,6 +253,20 @@
         <label class="f">Blocked words (comma separated)<small>Skip coins whose name contains any of these</small><input type="text" id="c-blockedWords" placeholder="test, rug, scam"></label>
         </div>
       </div>
+      <div class="card">
+        <h2>Trending buy rules</h2>
+        <p class="muted" style="margin:0 0 12px;font-size:13px">For the <b>Buy trending coins</b> button. Its coins use your risk per coin, take profit, stop loss and close-after settings.</p>
+        <div class="fields">
+          <label class="f">Coins to buy per press<small>The best ones that pass every check</small><input type="number" id="t-perClick" min="1" max="20" step="1" inputmode="decimal"></label>
+          <label class="f">Min money in the pool (USD)<small>Thin pools are easy to drain</small><input type="number" id="t-minLiquidityUsd" min="0" step="1000" inputmode="decimal"></label>
+          <label class="f">Min age (minutes)<small>Time on its current pool</small><input type="number" id="t-minAgeMinutes" min="0" step="5" inputmode="decimal"></label>
+          <label class="f">Min traders in the last hour<small>Different wallets buying or selling</small><input type="number" id="t-minTraders1h" min="0" step="10" inputmode="decimal"></label>
+          <label class="f">Skip if up more than (%)<small>Price rise in the last hour: don't buy the top</small><input type="number" id="t-maxRise1hPct" min="0" step="10" inputmode="decimal"></label>
+          <label class="f">Max % held by top 10 wallets<small>Pools and lockers not counted</small><input type="number" id="t-maxTop10Pct" min="1" max="100" step="1" inputmode="decimal"></label>
+          <label class="f">Max % held by insiders<small>Linked wallet groups found by RugCheck</small><input type="number" id="t-maxInsiderPct" min="0" max="100" step="1" inputmode="decimal"></label>
+        </div>
+        <label class="check" style="margin-top:12px"><input type="checkbox" id="t-requireSocials"><span>Must have a website, X or Telegram link<small>As listed on DexScreener</small></span></label>
+      </div>
     </div>
     <div class="row" style="margin-bottom:16px">
       <button class="b-violet" onclick="saveSettings()">Save settings</button>
@@ -264,7 +299,7 @@
     const cls = v => v > 0 ? 'up' : v < 0 ? 'down' : '';
     const ago = t => { const s = Math.max(0, Math.floor((Date.now() - t) / 1000)); return s < 60 ? s + 's' : s < 3600 ? Math.floor(s / 60) + 'm' : Math.floor(s / 3600) + 'h ' + Math.floor(s % 3600 / 60) + 'm'; };
     const time = t => new Date(t).toLocaleTimeString();
-    const coinLink = p => `<a href="https://pump.fun/coin/${esc(p.mint)}" target="_blank" rel="noopener">${esc(p.symbol)}</a>${p.test ? '<span class="tag">TEST</span>' : ''}<div class="muted" style="font-size:11px">${esc(p.name).slice(0, 26)}</div>`;
+    const coinLink = p => `<a href="https://pump.fun/coin/${esc(p.mint)}" target="_blank" rel="noopener">${esc(p.symbol)}</a>${p.test ? '<span class="tag">TEST</span>' : ''}${p.source === 'trending' ? '<span class="tag trend">TRENDING</span>' : ''}<div class="muted" style="font-size:11px">${esc(p.name).slice(0, 26)}</div>`;
     const CHECK_NAMES = ['Priced in SOL', 'Creator bag', 'Not a serial launcher', 'Not Mayhem Mode', 'Mint & freeze off', 'Has website / X / Telegram'];
 
     function toast(msg, bad) {
@@ -287,8 +322,14 @@
       if (!confirm('KILL SWITCH: stop buying and sell ALL open coins right now at the current price?\n\nCoins sell at whatever they are worth now, which can be a loss.')) return;
       act('/api/kill', null, 'Kill switch done: all coins sent to sell');
     }
+    function buyTrending() {
+      const t = S.settings.trending;
+      if (!S.settings.testMode && !confirm(`Buy up to ${t.perClick} trending coins with REAL money ($${S.settings.buyUsd} each), if they pass every check?`)) return;
+      act('/api/trending', null, 'Researching trending coins…');
+    }
     function closeCoin(mint) { if (confirm('Sell this coin now?')) act('/api/close', { mint }, 'Selling…'); }
 
+    const TFIELDS = ['perClick', 'minLiquidityUsd', 'minAgeMinutes', 'minTraders1h', 'maxRise1hPct', 'maxTop10Pct', 'maxInsiderPct'];
     const FIELDS = ['buyUsd', 'takeProfitX', 'stopLossPct', 'maxHoldMinutes', 'maxOpen', 'maxBuysPerHour', 'dailyLossLimitUsd', 'slippagePct', 'priorityFeeSol'];
     function fillForm(s) {
       FIELDS.forEach(k => $(k).value = s[k]);
@@ -299,6 +340,8 @@
       $('c-requireSocials').checked = s.checks.requireSocials;
       $('c-skipMayhem').checked = s.checks.skipMayhem;
       $('c-blockedWords').value = s.checks.blockedWords;
+      TFIELDS.forEach(k => $('t-' + k).value = s.trending[k]);
+      $('t-requireSocials').checked = s.trending.requireSocials;
       updateSummary();
     }
     function readForm() {
@@ -306,6 +349,8 @@
       s.testMode = $('testMode').checked;
       s.checks = { on: $('c-on').checked, maxDevBuyPct: Number($('c-maxDevBuyPct').value), maxCreatorLaunches: Number($('c-maxCreatorLaunches').value),
         requireSocials: $('c-requireSocials').checked, skipMayhem: $('c-skipMayhem').checked, blockedWords: $('c-blockedWords').value };
+      s.trending = { requireSocials: $('t-requireSocials').checked };
+      TFIELDS.forEach(k => s.trending[k] = Number($('t-' + k).value));
       return s;
     }
     function updateSummary() {
@@ -316,6 +361,7 @@
         ? 'Real new coins and real prices, but buys and sells are only recorded, not sent. Untick for live trading.'
         : 'Buys and sells are sent from your wallet with real SOL.';
       $('checkfields').style.opacity = s.checks.on ? 1 : .45;
+      $('t-per').textContent = s.trending.perClick;
       const sol = S && S.solUsd ? ` (about ${(s.buyUsd / S.solUsd).toFixed(4)} SOL)` : '';
       $('summary').innerHTML = `Buy <b>$${s.buyUsd}</b>${sol} of ${s.checks.on ? 'each new coin with all green lights' : '<b>every</b> new coin'}, up to <b>${s.maxOpen}</b> at once and <b>${s.maxBuysPerHour}</b> per hour (up to <b>$${s.buyUsd * s.maxOpen}</b> in play). ` +
         `Sell at <b class="up">${s.takeProfitX}x</b> ($${s.buyUsd} &rarr; $${(s.buyUsd * s.takeProfitX).toFixed(0)})` +
@@ -337,6 +383,7 @@
       const lastKill = s.log.find(l => l.msg.startsWith('KILL SWITCH'));
       const latest = s.launches[0];
       if (lastKill && now - lastKill.t < 15000) return { eye: '#F43F5E', chest: 'KILL!', chestColor: '#F43F5E', scan: false, say: 'Kill switch! Stopped buying and selling every coin now.' };
+      if (s.trending && s.trending.status === 'scanning') return { eye: '#FBBF24', chest: 'TREND', chestColor: '#FBBF24', scan: true, say: 'Researching trending coins: ' + s.trending.message };
       if (lastTrade && now - lastTrade.t < 15000 && /Bought/.test(lastTrade.msg)) return { eye: '#34D399', chest: 'BOUGHT', chestColor: '#34D399', scan: s.running, coin: true, say: lastTrade.msg.replace(/^\[TEST\] /, s.settings.testMode ? 'Test buy: ' : '') };
       if (lastTrade && now - lastTrade.t < 15000 && /Sold/.test(lastTrade.msg)) return { eye: '#22D3EE', chest: 'SOLD', chestColor: '#22D3EE', scan: s.running, say: lastTrade.msg.replace(/^\[TEST\] /, s.settings.testMode ? 'Test sale: ' : '') };
       if (!s.running) return { eye: '#FBBF24', chest: 'SLEEP', chestColor: '#FBBF24', scan: false,
@@ -379,6 +426,7 @@
       $('btn-start').disabled = s.running; $('btn-stop').disabled = !s.running;
 
       renderVerify(s.launches[0]);
+      renderTrending(s.trending);
       renderWallet(s);
       $('st-launch').textContent = `${s.stats.seen} / ${s.stats.passed} / ${s.stats.bought}`;
       $('st-open').textContent = s.positions.length;
@@ -409,6 +457,35 @@
         <span class="${l.bought ? 'up' : 'muted'}">${l.bought ? 'BOUGHT' : esc(l.reason)}</span></div>`).join('')
         : `<div class="muted">${s.running ? 'Waiting for new launches…' : 'Start the robot to check new launches.'}</div>`;
       $('log').innerHTML = s.log.map(l => `<div class="${l.level}"><span class="muted">${time(l.t)}</span> ${esc(l.msg)}</div>`).join('');
+    }
+
+    let lastTrend = '';
+    function renderTrending(t) {
+      const scanning = t.status === 'scanning';
+      $('btn-trend').disabled = scanning;
+      $('btn-trend').innerHTML = scanning ? 'Researching trending coins…' : '&#9650; Buy trending coins';
+      $('t-time').textContent = t.startedAt ? time(t.startedAt) : '';
+      $('t-status').innerHTML = t.status === 'idle' ? '<span class="muted">No research yet.</span>'
+        : `<span class="${t.status === 'error' ? 'down' : scanning ? '' : 'up'}">${esc(t.message)}</span>`;
+      const key = JSON.stringify(t.items);
+      if (key === lastTrend) return; // keep open rows open
+      lastTrend = key;
+      const open = new Set([...$('t-list').querySelectorAll('details[open]')].map(d => d.dataset.mint));
+      const money = v => v == null ? '?' : v >= 1e6 ? '$' + (v / 1e6).toFixed(1) + 'M' : '$' + Math.round(v / 1000) + 'K';
+      const RES = { bought: ['BOUGHT', 'bought'], skipped: ['SKIPPED', 'skipped'], 'not bought': ['NOT BOUGHT', 'other'], 'not checked': ['NOT CHECKED', 'other'],
+        checking: ['CHECKING…', 'other'], buying: ['BUYING…', 'other'], waiting: ['WAITING', 'other'] };
+      $('t-list').innerHTML = (t.items || []).map(it => {
+        const [label, kind] = RES[it.result] || [String(it.result).toUpperCase(), 'other'];
+        const ch = Math.round(it.change1h || 0) || 0; // no "-0%"
+        return `<details data-mint="${esc(it.mint)}"${open.has(it.mint) ? ' open' : ''}><summary>
+          <span><span class="sym">$${esc(it.symbol)}</span> <span class="dots">${(it.checks || []).map(c => `<i class="${c.ok === true ? 'ok' : c.ok === false ? 'no' : ''}"></i>`).join('')}</span></span>
+          <span class="res ${kind}">${label}</span>
+          <span class="meta">${money(it.mcapUsd)} &middot; <span class="${cls(ch)}">${ch > 0 ? '+' : ''}${ch}%</span> 1h &middot; ${it.phase === 'pumpswap' ? 'PumpSwap' : 'pump.fun curve'}</span>
+          ${it.reason ? `<span class="why">${esc(it.reason)}</span>` : ''}</summary>
+          <ul class="checks">${(it.checks || []).map(c => `<li><span class="light ${c.ok === true ? 'ok' : c.ok === false ? 'no' : ''}">${c.ok === true ? '&#10003;' : c.ok === false ? '&#10007;' : '&middot;'}</span><span><b>${esc(c.label)}</b><small>${esc(c.detail)}</small></span></li>`).join('')}
+            <li><span class="light">&middot;</span><span><b><a href="https://pump.fun/coin/${esc(it.mint)}" target="_blank" rel="noopener">View $${esc(it.symbol)} on pump.fun</a></b><small>${esc(it.name)}</small></span></li></ul>
+        </details>`;
+      }).join('');
     }
 
     async function refresh(reloadForm) {
@@ -448,7 +525,7 @@
         $('w-addr').style.display = 'none'; $('w-remove').style.display = 'none';
       }
     }
-    Object.assign(window, { api, act, start, kill, closeCoin, saveSettings, saveWallet, removeWallet, copyAddr });
+    Object.assign(window, { api, act, start, kill, closeCoin, buyTrending, saveSettings, saveWallet, removeWallet, copyAddr });
     refresh();
     setInterval(refresh, 1500);
   }

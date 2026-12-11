@@ -85,6 +85,40 @@ tunnel. Don't expose the panel directly to the internet.
 5. **KILL SWITCH** stops buying and sells every open coin right now at its current price, which can
    be a loss.
 
+## Buy trending coins
+
+Press **Buy trending coins** (under the robot) and the robot researches the pump.fun coins that
+are trending right now, then buys up to **Coins to buy per press** (default 3) that pass every
+check, with your risk per coin. They show a TRENDING tag and sell by your take profit, stop loss
+and close-after rules, like every other coin. It works in test mode too.
+
+Where the data comes from: GeckoTerminal's trending lists for the last hour and last 5 minutes
+(only pump.fun coins priced in SOL), Solana itself, DexScreener and RugCheck. The checks, cheapest
+first (a coin is skipped at its first failed check; tap it in the panel to see why):
+
+| Check | Passes when |
+| --- | --- |
+| Real pump.fun coin | the trending pool is pump.fun's own (its bonding curve, or the PumpSwap pool pump.fun makes when a coin graduates), worked out from the coin's address. Coins made elsewhere and put on PumpSwap fail. |
+| Priced in SOL | its pool on Solana can be read and holds SOL |
+| Enough money in the pool | SOL in the pool, both sides, is at least **Min money in the pool** (default $20,000) |
+| Not brand new | on its current pool for at least **Min age** (default 30 minutes) |
+| Many traders | at least **Min traders in the last hour** (default 150) |
+| Healthy buying | buyers are at least 90% of sellers, and not over 8 times sellers (one-sided buying is often bots pumping a coin) |
+| Not pumped or crashing | up no more than **Skip if up more than** (default 300%) and down no more than 30% in the last hour |
+| Not a copycat | no bigger trending coin has the same name |
+| Has website / X / Telegram | DexScreener lists at least one (can be switched off) |
+| Holders spread out | top 10 wallets hold at most **Max % held by top 10 wallets** (default 30%), pools and lockers not counted (RugCheck) |
+| Insiders hold little | wallet groups RugCheck links together hold at most **Max % held by insiders** (default 20%) |
+| Not flagged by RugCheck | not marked rugged, no "danger" risks, mint and freeze authority off |
+
+It also respects **Max coins at once** and the daily loss limit, and never buys a coin it already
+holds. It trades only on pump.fun: on the curve, or on PumpSwap for graduated coins. The free
+GeckoTerminal plan allows a limited number of requests per minute, so if you press the button
+many times in a row it can say it is busy: wait a minute and press again.
+
+**Passing every check does not make a coin safe.** Trending coins are often already up a lot,
+and they can fall fast.
+
 ## Safety
 
 - `.env` holds your wallet key and password. Never share it, never upload it. It is already

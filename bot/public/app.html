@@ -81,6 +81,9 @@
     th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
     td { padding: 10px 8px; border-bottom: 1px solid rgba(255,255,255,.04); white-space: nowrap; }
     .tag { font-size: 10px; padding: 2px 6px; border-radius: 6px; background: rgba(251,191,36,.15); color: var(--amber); font-weight: 800; margin-left: 6px; }
+    .quick { display: grid; gap: 6px; margin: 0 0 14px; padding: 12px; border: 1px solid rgba(34,211,238,.35); border-radius: 12px; }
+    .quick button { background: #0E7490; }
+    .quick small { font-size: 13px; line-height: 1.4; }
     .tag.trend { background: rgba(34,211,238,.15); color: var(--cyan); }
     .tlist details { border-top: 1px solid var(--line); }
     .tlist summary { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 2px 10px; align-items: center; padding: 11px 2px; cursor: pointer; list-style: none; }
@@ -229,11 +232,15 @@
           <input type="checkbox" id="testMode" style="width:20px;height:20px;accent-color:#FBBF24;flex:none">
           <div><b id="modetitle">Test mode</b><div class="muted" style="font-size:13px" id="modetext"></div></div>
         </div>
+        <div class="quick">
+          <button type="button" onclick="quickProfit()">&#9889; Quick small profits</button>
+          <small class="muted">Fills in: buy <b>$1</b> of each coin, sell when it is worth <b>$2</b>, sell if it falls to <b>60 cents</b>, sell anyway after <b>15 min</b>, smaller priority fee so fees eat less. Then press <b>Save settings</b>.</small>
+        </div>
         <div class="fields">
           <label class="f">Risk per coin (USD)<small>How much to buy of each coin</small><input type="number" id="buyUsd" min="1" step="1" inputmode="decimal"></label>
-          <label class="f">Take profit at (x)<small>Sell everything at this multiple</small><input type="number" id="takeProfitX" min="1.1" step="0.1" inputmode="decimal"></label>
-          <label class="f">Stop loss (%)<small>Sell if it falls this much (0 = off)</small><input type="number" id="stopLossPct" min="0" max="99" step="1" inputmode="decimal"></label>
-          <label class="f">Close after (minutes)<small>Sell anyway after this long (0 = off)</small><input type="number" id="maxHoldMinutes" min="0" step="1" inputmode="decimal"></label>
+          <label class="f">Take profit at (x)<small>Sell when your money has grown this many times, after fees (2 = $1 becomes $2)</small><input type="number" id="takeProfitX" min="1.1" step="0.1" inputmode="decimal"></label>
+          <label class="f">Stop loss (%)<small>Sell if your money falls this much, after fees (40 = $1 falls to 60 cents; 0 = off)</small><input type="number" id="stopLossPct" min="0" max="99" step="1" inputmode="decimal"></label>
+          <label class="f">Close after (minutes)<small>Sell anyway after this long, win or lose (0 = off)</small><input type="number" id="maxHoldMinutes" min="0" step="1" inputmode="decimal"></label>
           <label class="f">Max coins at once<small>Stops buying when full</small><input type="number" id="maxOpen" min="1" step="1" inputmode="decimal"></label>
           <label class="f">Max buys per hour<small>A brake: pump.fun can launch many coins a minute</small><input type="number" id="maxBuysPerHour" min="1" step="1" inputmode="decimal"></label>
           <label class="f">Daily loss limit (USD)<small>Stops buying after losing this much today (0 = off)</small><input type="number" id="dailyLossLimitUsd" min="0" step="1" inputmode="decimal"></label>
@@ -241,6 +248,7 @@
           <label class="f">Priority fee (SOL)<small>Higher = faster, costs more</small><input type="number" id="priorityFeeSol" min="0" step="0.0001" inputmode="decimal"></label>
         </div>
         <p class="muted" id="summary" style="margin:14px 0 0;font-size:14px"></p>
+        <p class="muted" id="feenote" style="margin:8px 0 0;font-size:13px"></p>
       </div>
       <div class="card">
         <h2>Safety checks (optional)</h2>
@@ -364,9 +372,23 @@
       $('t-per').textContent = s.trending.perClick;
       const sol = S && S.solUsd ? ` (about ${(s.buyUsd / S.solUsd).toFixed(4)} SOL)` : '';
       $('summary').innerHTML = `Buy <b>$${s.buyUsd}</b>${sol} of ${s.checks.on ? 'each new coin with all green lights' : '<b>every</b> new coin'}, up to <b>${s.maxOpen}</b> at once and <b>${s.maxBuysPerHour}</b> per hour (up to <b>$${s.buyUsd * s.maxOpen}</b> in play). ` +
-        `Sell at <b class="up">${s.takeProfitX}x</b> ($${s.buyUsd} &rarr; $${(s.buyUsd * s.takeProfitX).toFixed(0)})` +
-        (s.stopLossPct > 0 ? `, or if it drops <b class="down">${s.stopLossPct}%</b>` : '') +
+        `Sell when your money is <b class="up">${s.takeProfitX}x</b> after fees ($${s.buyUsd} &rarr; $${+(s.buyUsd * s.takeProfitX).toFixed(2)})` +
+        (s.stopLossPct > 0 ? `, or if it drops <b class="down">${s.stopLossPct}%</b> ($${s.buyUsd} &rarr; $${+(s.buyUsd * (1 - s.stopLossPct / 100)).toFixed(2)})` : '') +
         (s.maxHoldMinutes > 0 ? `, or after <b>${s.maxHoldMinutes} min</b>` : '') + '.';
+      // Rough fees for one round trip (buy + sell): pump.fun's fee both ways plus the network fee twice.
+      // A live buy also leaves ~0.002 SOL as a deposit in the coin's token account; the robot takes it back when it sells.
+      if (S && S.solUsd && s.buyUsd > 0) {
+        const feeUsd = s.buyUsd * 0.025 + 2 * (s.priorityFeeSol + 0.000005) * S.solUsd;
+        const pct = feeUsd / s.buyUsd * 100;
+        $('feenote').innerHTML = `Fees: about <b>$${feeUsd.toFixed(2)}</b> per coin (${pct.toFixed(0)}% of each buy) go to pump.fun and the Solana network.` +
+          (pct >= 10 ? ` <span class="down">On small buys fees are a big share: lower the priority fee or buy a bit more per coin.</span>` : '') +
+          ` The take profit and stop loss already count these fees.`;
+      }
+    }
+    function quickProfit() {
+      Object.entries({ buyUsd: 1, takeProfitX: 2, stopLossPct: 40, maxHoldMinutes: 15, priorityFeeSol: 0.0002 }).forEach(([k, v]) => $(k).value = v);
+      editing = true; updateSummary();
+      toast('Quick small profits filled in. Press Save settings to use it.');
     }
     async function saveSettings() {
       const s = readForm();

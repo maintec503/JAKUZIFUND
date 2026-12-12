@@ -85,6 +85,30 @@
     .quick button { background: #0E7490; }
     .quick small { font-size: 13px; line-height: 1.4; }
     .tag.trend { background: rgba(34,211,238,.15); color: var(--cyan); }
+    .tag.live { background: rgba(244,63,94,.18); color: #FDA4AF; }
+
+    /* My coins: one card per coin, made for a phone screen */
+    .coins { display: grid; gap: 12px; }
+    @media (min-width: 860px) { .coins { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } .coins .chart-open { grid-column: 1 / -1; } }
+    .mycoin { border: 1px solid var(--line); border-radius: 14px; background: rgba(2,6,23,.7); padding: 14px; }
+    .mycoin .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .mycoin .sym { font-size: 20px; font-weight: 800; color: #fff; }
+    .mycoin .nm { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mycoin .big { font-size: 22px; font-weight: 800; text-align: right; white-space: nowrap; }
+    .mycoin .big small { display: block; font-size: 13px; font-weight: 600; }
+    .kv { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px 12px; margin: 12px 0; font-size: 13px; }
+    .kv div span { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+    .kv b { color: #fff; font-weight: 700; }
+    .kv em { font-style: normal; font-size: 12px; white-space: nowrap; }
+    .coin-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .coin-btns button { min-height: 42px; padding: 8px 10px; }
+    .b-cyan { background: #0E7490; }
+    .chart { margin-top: 12px; display: none; }
+    .chart-open .chart { display: block; }
+    .chart iframe { width: 100%; height: 420px; border: 0; border-radius: 12px; background: #0B1120; display: block; }
+    @media (max-width: 600px) { .chart iframe { height: 360px; } }
+    .chart .links { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: 13px; }
+    .chart-btn { border: 1px solid rgba(34,211,238,.4); background: transparent; color: var(--cyan); min-height: 34px; padding: 4px 10px; font-size: 13px; border-radius: 10px; }
     .tlist details { border-top: 1px solid var(--line); }
     .tlist summary { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 2px 10px; align-items: center; padding: 11px 2px; cursor: pointer; list-style: none; }
     .tlist summary::-webkit-details-marker { display: none; }
@@ -202,11 +226,9 @@
     </div>
 
     <div class="card" style="margin-bottom:16px">
-      <h2>Coins the robot bought (open)</h2>
-      <div class="scroll"><table>
-        <thead><tr><th>Coin</th><th>Paid</th><th>Value now</th><th>Multiple</th><th>Best</th><th>Stage</th><th>Held</th><th></th></tr></thead>
-        <tbody id="positions"></tbody>
-      </table></div>
+      <div class="verify-head"><h2 style="margin:0">My coins</h2><span class="muted" id="mc-count"></span></div>
+      <p class="muted" style="margin:6px 0 12px;font-size:13px">Every coin the robot is holding right now. Tap <b>View chart</b> to see its price chart. Sold coins move down to <b>Closed trades</b>.</p>
+      <div class="coins" id="positions"></div>
     </div>
 
     <div class="card" style="margin-bottom:16px">
@@ -289,7 +311,7 @@
     <div class="card">
       <h2>Closed trades</h2>
       <div class="scroll"><table>
-        <thead><tr><th>Coin</th><th>Paid</th><th>Got back</th><th>Profit</th><th>Multiple</th><th>Why sold</th><th>When</th></tr></thead>
+        <thead><tr><th>Coin</th><th>Paid</th><th>Got back</th><th>Profit</th><th>Multiple</th><th>Why sold</th><th>Bought</th><th>Sold</th><th></th></tr></thead>
         <tbody id="history"></tbody>
       </table></div>
     </div>
@@ -455,23 +477,17 @@
       $('st-today').textContent = usd(s.pnl.todayUsd); $('st-today').className = 'v mono ' + cls(s.pnl.todayUsd);
       $('st-total').textContent = usd(s.pnl.totalUsd); $('st-total').className = 'v mono ' + cls(s.pnl.totalUsd);
 
-      $('positions').innerHTML = s.positions.length ? s.positions.map(p => `<tr>
-        <td>${coinLink(p)}</td><td class="mono">${usd(p.costUsd)}</td>
-        <td class="mono">${p.status === 'buying' ? '…' : usd(p.valueUsd)}</td>
-        <td class="mono ${cls(p.x - 1)}"><b>${p.status === 'buying' ? 'buying…' : p.x.toFixed(2) + 'x'}</b></td>
-        <td class="mono muted">${p.peakX.toFixed(2)}x</td>
-        <td class="muted">${p.phase === 'pumpswap' ? 'PumpSwap' : 'pump.fun curve'}${p.status === 'selling' ? ' · selling…' : ''}${p.status === 'stuck' ? ' · <span class="down">sell failed</span>' : ''}</td>
-        <td class="mono muted">${ago(p.boughtAt)}</td>
-        <td>${p.status === 'open' || p.status === 'stuck' ? `<button style="min-height:36px;padding:6px 12px" onclick="closeCoin('${esc(p.mint)}')">Sell now</button>` : ''}</td>
-      </tr>`).join('') : `<tr><td colspan="8" class="muted" style="text-align:center;padding:22px;white-space:normal">The robot holds no coins.${s.running ? ' It buys when a coin gets all green lights.' : ''}</td></tr>`;
+      renderMyCoins(s);
 
       $('history').innerHTML = s.history.length ? s.history.map(h => `<tr>
         <td>${coinLink(h)}</td><td class="mono">${h.costSol.toFixed(4)} SOL</td><td class="mono">${h.proceedsSol.toFixed(4)} SOL</td>
         <td class="mono ${cls(h.pnlUsd)}"><b>${usd(h.pnlUsd)}</b></td>
         <td class="mono">${h.x.toFixed(2)}x <span class="muted">(best ${h.peakX.toFixed(2)}x)</span></td>
         <td class="muted">${esc(h.reason)}</td>
-        <td class="muted">${time(h.soldAt)}${h.sellSig ? ` · <a href="https://solscan.io/tx/${esc(h.sellSig)}" target="_blank" rel="noopener">tx</a>` : ''}</td>
-      </tr>`).join('') : '<tr><td colspan="7" class="muted" style="text-align:center;padding:22px">No closed trades yet.</td></tr>';
+        <td class="muted">${when(h.boughtAt)}</td>
+        <td class="muted">${when(h.soldAt)}${h.sellSig ? ` · <a href="https://solscan.io/tx/${esc(h.sellSig)}" target="_blank" rel="noopener">tx</a>` : ''}</td>
+        <td><a class="chart-btn" style="display:inline-block;line-height:24px" href="${chartUrl(h.mint)}" target="_blank" rel="noopener">&#128200; Chart</a></td>
+      </tr>`).join('') : '<tr><td colspan="9" class="muted" style="text-align:center;padding:22px">No closed trades yet.</td></tr>';
 
       $('launches').innerHTML = s.launches.length ? s.launches.map(l => `<div><span class="muted mono">${time(l.t)}</span>
         <span class="dots">${(l.checks || []).map(c => `<i class="${c.ok === true ? 'ok' : c.ok === false ? 'no' : ''}"></i>`).join('')}</span>
@@ -479,6 +495,81 @@
         <span class="${l.bought ? 'up' : 'muted'}">${l.bought ? 'BOUGHT' : esc(l.reason)}</span></div>`).join('')
         : `<div class="muted">${s.running ? 'Waiting for new launches…' : 'Start the robot to check new launches.'}</div>`;
       $('log').innerHTML = s.log.map(l => `<div class="${l.level}"><span class="muted">${time(l.t)}</span> ${esc(l.msg)}</div>`).join('');
+    }
+
+
+    // ---------- My coins ----------
+    // Charts come from DexScreener (it follows every pump.fun coin, on its curve and after it moves to PumpSwap).
+    const chartUrl = mint => `https://dexscreener.com/solana/${encodeURIComponent(mint)}`;
+    const embedUrl = mint => chartUrl(mint) + '?embed=1&loadChartSettings=0&info=0&trades=0&tabs=0&chartLeftToolbar=0&chartTheme=dark&theme=dark&chartStyle=1&chartType=usd&interval=1';
+    const when = t => t ? new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '?';
+    const mcap = v => !v || !isFinite(v) ? '?' : v >= 1e6 ? '$' + (v / 1e6).toFixed(2) + 'M' : v >= 1e3 ? '$' + (v / 1e3).toFixed(1) + 'K' : '$' + v.toFixed(0);
+
+    function coinInfo(p, s) {
+      const buying = p.status === 'buying';
+      const pnl = (p.valueUsd || 0) - (p.costUsd || 0);
+      const solAtBuy = p.costSol ? p.costUsd / p.costSol : s.solUsd; // SOL price when it was bought
+      const mcBuy = p.entryPrice * 1e9 * (solAtBuy || 0), mcNow = p.price * 1e9 * (s.solUsd || 0);
+      const stage = (p.phase === 'pumpswap' ? 'PumpSwap' : 'pump.fun curve') + (p.status === 'selling' ? ' · selling…' : '') + (p.status === 'stuck' ? ' · <span class="down">sell failed</span>' : '');
+      return `<div class="top">
+          <div style="min-width:0"><div class="sym">$${esc(p.symbol)}${p.test ? '<span class="tag">TEST</span>' : '<span class="tag live">LIVE</span>'}${p.source === 'trending' ? '<span class="tag trend">TRENDING</span>' : ''}</div>
+            <div class="nm">${esc(p.name)}</div></div>
+          <div class="big mono ${buying ? '' : cls(pnl)}">${buying ? 'buying…' : (pnl >= 0 ? '+' : '') + usd(pnl)}<small>${buying ? '' : p.x.toFixed(2) + 'x'}</small></div>
+        </div>
+        <div class="kv">
+          <div><span>Bought</span><b>${when(p.boughtAt)}</b> <em class="muted">(${ago(p.boughtAt)} ago)</em></div>
+          <div><span>Paid</span><b class="mono">${usd(p.costUsd)}</b> <em class="muted mono">${(p.costSol || 0).toFixed(4)} SOL</em></div>
+          <div><span>Value now</span><b class="mono">${buying ? '…' : usd(p.valueUsd)}</b></div>
+          <div><span>Best so far</span><b class="mono">${(p.peakX || 1).toFixed(2)}x</b></div>
+          <div><span>Market cap when bought</span><b class="mono">${buying ? '…' : mcap(mcBuy)}</b></div>
+          <div><span>Market cap now</span><b class="mono">${buying ? '…' : mcap(mcNow)}</b></div>
+          <div style="grid-column:1/-1"><span>Where it trades</span><b>${stage}</b></div>
+        </div>`;
+    }
+
+    function renderMyCoins(s) {
+      const box = $('positions');
+      $('mc-count').textContent = s.positions.length ? `${s.positions.length} coin${s.positions.length > 1 ? 's' : ''}` : '';
+      const empty = box.querySelector('.empty');
+      if (!s.positions.length) {
+        box.innerHTML = `<div class="empty muted" style="text-align:center;padding:22px;grid-column:1/-1">The robot holds no coins right now.${s.running ? ' It buys when a coin gets all green lights.' : ''}</div>`;
+        return;
+      }
+      if (empty) empty.remove();
+      // Update each coin's card in place, so an open chart is not reloaded every second.
+      const mints = new Set(s.positions.map(p => p.mint));
+      box.querySelectorAll('.mycoin').forEach(el => { if (!mints.has(el.dataset.mint)) { el.remove(); } });
+      s.positions.forEach((p, i) => {
+        let el = box.querySelector(`.mycoin[data-mint="${CSS.escape(p.mint)}"]`);
+        if (!el) {
+          el = document.createElement('div');
+          el.className = 'mycoin'; el.dataset.mint = p.mint;
+          el.innerHTML = `<div class="info"></div>
+            <div class="coin-btns"><button class="b-cyan" data-act="chart">&#128200; View chart</button><button data-act="sell">Sell now</button></div>
+            <div class="chart"><div class="frame"></div>
+              <div class="links"><a href="${chartUrl(p.mint)}" target="_blank" rel="noopener">Open full chart &#8599;</a>
+                <a href="https://pump.fun/coin/${esc(p.mint)}" target="_blank" rel="noopener">pump.fun page &#8599;</a>
+                <span class="buytx"></span></div>
+              <div class="muted" style="font-size:12px;margin-top:4px">A coin bought in the last minute or two may not have a chart yet. Wait a little, or use the pump.fun page.</div></div>`;
+          el.querySelector('[data-act=chart]').onclick = () => toggleChart(el, p.mint);
+          el.querySelector('[data-act=sell]').onclick = () => closeCoin(p.mint);
+        }
+        if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null);
+        el.querySelector('.info').innerHTML = coinInfo(p, s);
+        el.querySelector('[data-act=sell]').style.visibility = p.status === 'open' || p.status === 'stuck' ? 'visible' : 'hidden';
+        el.querySelector('.buytx').innerHTML = p.buySig ? `<a href="https://solscan.io/tx/${esc(p.buySig)}" target="_blank" rel="noopener">buy transaction &#8599;</a>` : p.test ? '<span class="muted">test buy: no real transaction</span>' : '';
+      });
+    }
+
+    function toggleChart(el, mint) {
+      const open = !el.classList.contains('chart-open');
+      el.classList.toggle('chart-open', open);
+      el.querySelector('[data-act=chart]').innerHTML = open ? '&#10005; Hide chart' : '&#128200; View chart';
+      const frame = el.querySelector('.frame');
+      if (open) {
+        frame.innerHTML = `<iframe src="${embedUrl(mint)}" title="Price chart" loading="lazy" referrerpolicy="no-referrer"></iframe>`;
+        el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } else frame.innerHTML = '';
     }
 
     let lastTrend = '';

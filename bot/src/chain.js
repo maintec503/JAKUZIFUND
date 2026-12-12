@@ -1,5 +1,5 @@
 // Talks to Solana and PumpPortal: prices, balances, building and sending trades.
-const { PublicKey, VersionedTransaction } = require('@solana/web3.js');
+const { PublicKey, VersionedTransaction, Transaction, TransactionInstruction } = require('@solana/web3.js');
 
 const PUMP = new PublicKey('6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P');
 const PUMPSWAP = new PublicKey('pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA');
@@ -10,6 +10,7 @@ const TRADE_URL = 'https://pumpportal.fun/api/trade-local';
 const CURVE_FEE = 0.0125;
 const PUMPSWAP_FEE = 0.003;
 const START_VIRTUAL_SOL = 30; // every normal pump.fun curve starts with 30 virtual SOL
+const TOKEN_PROGRAMS = new Set(['TokenkegQfeZyiNwuJCLjpYRn8Q5w4PpYV8zxGZM2xC', 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb']);
 
 class Chain {
   constructor(rpcUrl) {
@@ -128,6 +129,41 @@ class Chain {
     return (r.sol - (r.sol * r.tok) / (r.tok + tokens)) * (1 - fee);
   }
 
+  // Closes the wallet's EMPTY token accounts for one coin, returning their deposit (rent) to the
+  // wallet. Accounts that still hold any tokens are never touched. Returns the SOL got back.
+  async closeEmptyTokenAccounts(keypair, mint) {
+    const owner = keypair.publicKey;
+    // Right after a sale the RPC can still show the old balance for a moment.
+    let empty = [];
+    for (let i = 0; i < 4; i++) {
+      const r = await this.rpc('getTokenAccountsByOwner', [owner.toBase58(), { mint }, { encoding: 'jsonParsed', commitment: 'confirmed' }]);
+      const all = r.value.filter(a => TOKEN_PROGRAMS.has(a.account.owner));
+      empty = all.filter(a => a.account.data.parsed.info.tokenAmount.amount === '0');
+      if (all.length && empty.length === all.length) break;
+      await new Promise(res => setTimeout(res, 800));
+    }
+    if (!empty.length) return 0;
+    const tx = new Transaction();
+    for (const a of empty) {
+      tx.add(new TransactionInstruction({
+        programId: new PublicKey(a.account.owner),
+        keys: [
+          { pubkey: new PublicKey(a.pubkey), isSigner: false, isWritable: true },
+          { pubkey: owner, isSigner: false, isWritable: true },
+          { pubkey: owner, isSigner: true, isWritable: false }
+        ],
+        data: Buffer.from([9]) // CloseAccount
+      }));
+    }
+    const { value } = await this.rpc('getLatestBlockhash', [{ commitment: 'confirmed' }]);
+    tx.recentBlockhash = value.blockhash;
+    tx.feePayer = owner;
+    tx.sign(keypair);
+    const sig = await this.rpc('sendTransaction', [tx.serialize().toString('base64'), { encoding: 'base64', maxRetries: 3 }]);
+    await this.confirm(sig);
+    return empty.reduce((s, a) => s + a.account.lamports, 0) / 1e9;
+  }
+
   async solBalance(owner) {
     const r = await this.rpc('getBalance', [owner, { commitment: 'confirmed' }]);
     return r.value / 1e9;
@@ -169,5 +205,8 @@ class Chain {
     throw new Error('Transaction not confirmed in time');
   }
 }
+
+// Deposit a new token account needs (a Token-2022 account for a pump.fun coin is a bit bigger).
+Chain.TOKEN_ACCOUNT_RENT = 0.00207;
 
 module.exports = { Chain };

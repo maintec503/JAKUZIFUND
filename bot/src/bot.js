@@ -8,6 +8,7 @@ const Trending = require('./trending');
 const FEED_URL = 'wss://pumpportal.fun/api/data';
 const DATA_FILE = path.join(__dirname, '..', 'data', 'state.json');
 const SUPPLY = 1e9; // every pump.fun coin has 1 billion tokens
+const BASE_FEE_SOL = 0.000005; // Solana's own fee for one transaction
 
 const DEFAULT_SETTINGS = {
   testMode: true,
@@ -318,7 +319,7 @@ class Bot {
         if (!r) [r] = [...(await this.chain.reserves([pos])).values()];
         if (!r) throw new Error('could not read the coin price');
         pos.tokens = Math.min(Chain.simBuy(r, buySol), r.realTok ?? Infinity);
-        pos.costSol = buySol;
+        pos.costSol = buySol + this.txFeeSol(); // count the network fee a real buy pays
       } else {
         // Keep a little SOL back for fees and the token account each new coin needs.
         if (this.walletSol != null && this.walletSol < buySol + 0.02) throw new Error(`wallet has ${this.walletSol.toFixed(4)} SOL, not enough to buy`);
@@ -341,6 +342,7 @@ class Bot {
       pos.costUsd = pos.costSol * this.solUsd;
       pos.entryPrice = pos.costSol / pos.tokens;
       pos.price = pos.entryPrice;
+      pos.cashX = 1;
       pos.status = 'open';
       this.stats.bought++;
       this.note(`${pos.test ? '[TEST] ' : ''}Bought ${m.symbol} (${m.name})${pos.source === 'trending' ? ' [trending]' : ''} for ${pos.costSol.toFixed(4)} SOL ($${pos.costUsd.toFixed(2)})`, 'trade');
@@ -481,12 +483,26 @@ class Bot {
       p.price = r.price;
       p.x = r.price / p.entryPrice;
       p.peakX = Math.max(p.peakX, p.x);
+      // What selling right now would really put back in the wallet, after pump.fun's fee,
+      // the price drop from our own sale and the network fee. The selling rules use this, so
+      // "take profit at 2x" means $1 really comes back as $2.
+      p.cashSol = this.cashOut(p, r);
+      p.cashX = p.cashSol / p.costSol;
       let reason = null;
-      if (p.x >= s.takeProfitX) reason = `take profit at ${p.x.toFixed(2)}x`;
-      else if (s.stopLossPct > 0 && p.x <= 1 - s.stopLossPct / 100) reason = `stop loss at ${p.x.toFixed(2)}x`;
+      if (p.cashX >= s.takeProfitX) reason = `take profit: money is ${p.cashX.toFixed(2)}x`;
+      else if (s.stopLossPct > 0 && p.cashX <= 1 - s.stopLossPct / 100) reason = `stop loss: money is ${p.cashX.toFixed(2)}x`;
       else if (s.maxHoldMinutes > 0 && Date.now() - p.boughtAt >= s.maxHoldMinutes * 60000) reason = `time limit (${s.maxHoldMinutes} min)`;
       if (reason) this.sell(p, reason);
     }
+  }
+
+  // Network fee for one trade: Solana's base fee plus the priority fee from settings.
+  txFeeSol() { return BASE_FEE_SOL + this.settings.priorityFeeSol; }
+
+  // SOL a sale of the whole bag would bring back now, after every fee. A live buy also paid
+  // about 0.002 SOL to open the coin's token account, which the robot gets back when it sells.
+  cashOut(p, r) {
+    return Math.max(0, Chain.simSell(r, p.tokens) - this.txFeeSol() + (p.test ? 0 : Chain.TOKEN_ACCOUNT_RENT));
   }
 
   async sell(p, reason) {
@@ -498,13 +514,20 @@ class Bot {
         let r = p.reserves;
         if (!r) r = (await this.chain.reserves([p])).get(p.mint);
         if (!r) throw new Error('could not read the coin price');
-        proceedsSol = Chain.simSell(r, p.tokens);
+        proceedsSol = Math.max(0, Chain.simSell(r, p.tokens) - this.txFeeSol());
       } else {
         const before = await this.chain.solBalance(this.wallet);
         p.sellSig = await this.chain.trade(this.keypair, {
           action: 'sell', mint: p.mint, amount: '100%', denominatedInSol: 'false',
           slippage: Math.min(99, this.settings.slippagePct + p.sellTries * 10), priorityFee: this.settings.priorityFeeSol, pool: 'auto'
         });
+        // Close the now-empty token account so its ~0.002 SOL deposit comes back to the wallet.
+        // On a $1 trade that deposit is a big part of the money, so it matters.
+        const rent = await this.chain.closeEmptyTokenAccounts(this.keypair, p.mint).catch(e => {
+          this.note(`Could not close the empty ${p.symbol} token account (its small deposit stays in it): ${e.message}`, 'warn');
+          return 0;
+        });
+        if (rent > 0) p.rentBackSol = rent;
         const after = await this.chain.solBalance(this.wallet);
         proceedsSol = Math.max(0, after - before);
       }
@@ -512,6 +535,7 @@ class Bot {
       const h = {
         mint: p.mint, name: p.name, symbol: p.symbol, test: p.test, boughtAt: p.boughtAt, soldAt: Date.now(),
         costSol: p.costSol, proceedsSol, pnlSol, pnlUsd: pnlSol * (this.solUsd || 0), x: p.x, peakX: p.peakX,
+        cashX: p.costSol > 0 ? proceedsSol / p.costSol : 0, rentBackSol: p.rentBackSol,
         reason, buySig: p.buySig, sellSig: p.sellSig, source: p.source
       };
       this.history.unshift(h);
@@ -538,7 +562,9 @@ class Bot {
       settings: this.settings, stats: this.stats,
       trending: { ...this.trending, aborted: undefined },
       pnl: { todayUsd: sum(mine.filter(h => h.soldAt >= start.getTime())), totalUsd: sum(mine), trades: mine.length, wins: mine.filter(h => h.pnlSol > 0).length },
-      positions: this.positions.map(({ reserves, ...p }) => ({ ...p, valueUsd: p.tokens * p.price * (this.solUsd || 0) })),
+      // "Value now" = what selling now would really bring back, after fees.
+      positions: this.positions.map(({ reserves, ...p }) => ({ ...p,
+        valueUsd: (reserves ? this.cashOut(p, reserves) : p.cashSol ?? p.costSol) * (this.solUsd || 0) })),
       history: this.history.slice(0, 100), launches: this.launches.slice(0, 40), log: this.log.slice(0, 100)
     };
   }

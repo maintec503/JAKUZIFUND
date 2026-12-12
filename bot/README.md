@@ -80,7 +80,11 @@ tunnel. Don't expose the panel directly to the internet.
 2. Set **Risk per coin**, **Take profit**, **Stop loss**, **Close after**, **Max coins at once**
    and **Max buys per hour**, then press **Save settings**. The last two are your brakes: with
    checks off the robot tries to buy every new coin, and pump.fun can launch many a minute.
-   Each coin also costs a little SOL in fees and a token account (about 0.002 SOL).
+   Each coin also costs a little SOL in fees and a token account deposit (about 0.002 SOL). The
+   robot closes the empty token account after each sale, so that deposit comes back.
+   **Take profit** and **Stop loss** look at what selling would really bring back after all fees,
+   so "take profit at 2x" means $1 really comes back as about $2. The **Quick small profits**
+   button fills in $1 per coin, sell at 2x, stop loss 40% and close after 15 minutes.
    Optionally switch on **Only buy coins that pass these checks**.
    The robot always skips coins that are not priced in SOL the normal way (their price curve on
    Solana holds no real SOL). It cannot value those, so it could not set take profit or stop loss.

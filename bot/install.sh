@@ -28,18 +28,31 @@ if ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split("."
   apt-get install -y nodejs
 fi
 
-if ! command -v caddy >/dev/null; then
+# Who answers on the web ports 80/443? Normally Caddy. If nginx already runs there (for
+# example for another website), the robot gets its own nginx site with a free Let's Encrypt
+# certificate instead, and every existing nginx website keeps working.
+WEB=caddy
+PORTS="$(ss -ltnp 2>/dev/null | grep -E ':(80|443)\s' || true)"
+if [ -n "$PORTS" ] && grep -qv caddy <<<"$PORTS"; then
+  if grep -v '"nginx"' <<<"$PORTS" | grep -q .; then
+    echo "$PORTS"
+    die "another program (above) already uses web ports 80/443 on this server. Stop it first, or ask Claude for another setup."
+  fi
+  WEB=nginx
+fi
+
+if [ "$WEB" = caddy ] && ! command -v caddy >/dev/null; then
   say "Installing Caddy (gives the robot a secure https address)"
   curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | gpg --dearmor --yes -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
   curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' > /etc/apt/sources.list.d/caddy-stable.list
   apt-get update -y
   apt-get install -y caddy
 fi
-
-# Ports 80 and 443 must be free for Caddy (or already used by Caddy).
-if ss -ltnp 2>/dev/null | grep -E ':(80|443)\s' | grep -vq caddy; then
-  ss -ltnp | grep -E ':(80|443)\s' || true
-  die "another program (above) already uses web ports 80/443 on this server. Stop it first, or ask Claude for another setup."
+if [ "$WEB" = nginx ]; then
+  say "nginx already runs on this server: the robot gets its own nginx site (your other sites are not touched)"
+  apt-get install -y certbot python3-certbot-nginx
+  # A Caddy left over from an earlier try could grab the ports from nginx after a restart.
+  if command -v caddy >/dev/null && ! systemctl is-active --quiet caddy; then systemctl disable caddy >/dev/null 2>&1 || true; fi
 fi
 
 say "Downloading the robot"
@@ -107,7 +120,8 @@ systemctl enable "$SERVICE" >/dev/null
 systemctl restart "$SERVICE"
 
 say "Setting up the secure web address"
-SITE_FILE="/etc/caddy/jakuzibot.site"
+SITE_FILE="/etc/jakuzibot.site"
+if [ ! -f "$SITE_FILE" ] && [ -f /etc/caddy/jakuzibot.site ]; then cp /etc/caddy/jakuzibot.site "$SITE_FILE"; fi
 if [ -f "$SITE_FILE" ]; then
   SITE="$(head -n1 "$SITE_FILE")"
 else
@@ -119,6 +133,7 @@ else
   [ -n "$SITE" ] || SITE="${IP//./-}.sslip.io"
   echo "$SITE" > "$SITE_FILE"
 fi
+if [ "$WEB" = caddy ]; then
 CADDYFILE="/etc/caddy/Caddyfile"
 BLOCK="# JakuziBot
 $SITE {
@@ -133,6 +148,45 @@ fi
 caddy validate --config "$CADDYFILE" --adapter caddyfile >/dev/null
 systemctl enable caddy >/dev/null
 systemctl reload caddy 2>/dev/null || systemctl restart caddy
+else
+  if grep -q 'sites-enabled' /etc/nginx/nginx.conf 2>/dev/null; then
+    CONF=/etc/nginx/sites-available/jakuzibot; LINK=/etc/nginx/sites-enabled/jakuzibot
+  else
+    CONF=/etc/nginx/conf.d/jakuzibot.conf; LINK=""
+  fi
+  remove_site() { rm -f "$CONF"; if [ -n "$LINK" ]; then rm -f "$LINK"; fi; }
+  if [ ! -f "$CONF" ]; then
+    LISTEN6=""; if [ -s /proc/net/if_inet6 ]; then LISTEN6="listen [::]:80;"; fi # only if this server has IPv6
+    cat > "$CONF" <<EOF
+# JakuziBot: its own site, only for $SITE. Other nginx websites on this server are not touched.
+server {
+    listen 80;
+    $LISTEN6
+    server_name $SITE;
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Forwarded-For \$remote_addr;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+    }
+}
+EOF
+    if [ -n "$LINK" ]; then ln -sf "$CONF" "$LINK"; fi
+  fi
+  if ! nginx -t; then
+    remove_site
+    die "nginx did not accept the robot's site, so it was removed again. Your other nginx sites are unchanged."
+  fi
+  systemctl reload nginx
+  if ! grep -q 'ssl_certificate' "$CONF"; then
+    say "Getting a free HTTPS certificate for $SITE (Let's Encrypt)"
+    if ! certbot --nginx -d "$SITE" --non-interactive --agree-tos --register-unsafely-without-email --redirect; then
+      remove_site; systemctl reload nginx || true
+      die "could not get an HTTPS certificate for $SITE. Check that your Vultr firewall allows ports 80 and 443, then run this installer again."
+    fi
+  fi
+fi
 
 if command -v ufw >/dev/null && ufw status | grep -q 'Status: active'; then
   ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null

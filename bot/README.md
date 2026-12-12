@@ -39,6 +39,11 @@ The robot runs 24/7 and restarts by itself. Run the same line again any time to 
 settings, trades and wallet are kept. If the address doesn't open, make sure the server's Vultr
 firewall allows ports 80 and 443.
 
+The installer normally uses Caddy for the secure address. If your server already runs **nginx**
+on ports 80/443 (for example for another website), it leaves nginx in charge instead: it adds a
+separate nginx site only for the robot's address and gets a free HTTPS certificate for it with
+Let's Encrypt (certbot), so your other nginx websites keep working.
+
 ## Setup on your own computer (Windows or Mac)
 
 1. Install **Node.js 20 or newer** from https://nodejs.org (the "LTS" button).
